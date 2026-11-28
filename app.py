@@ -817,6 +817,8 @@ def emit_report(monitor_id, payload):
         return None
     analista = str(payload.get("analista") or "").strip()[:120] or None
     caso = str(payload.get("caso") or "").strip()[:120] or None
+    perito_in = payload.get("perito") or {}
+    perito = {k: (str(perito_in.get(k) or "").strip()[:160] or None) for k in ("registro", "especialidad", "contacto")}
     with _monitor_lock:
         raw = timeline_file(monitor_id).read_bytes() if timeline_file(monitor_id).exists() else b""
     timeline = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
@@ -826,7 +828,7 @@ def emit_report(monitor_id, payload):
     ia = asistente_ia.analizar(informe_pericial.resumen_para_ia(analysis)) if payload.get("ia") else None
     document = informe_pericial.generar(monitor, timeline, informe_id=report_id, emitido_at=emitted.isoformat(),
                                         timeline_sha256=hashlib.sha256(raw).hexdigest(), timeline_registros=len(timeline),
-                                        analista=analista, caso=caso, ia=ia, a=analysis).encode("utf-8")
+                                        analista=analista, caso=caso, ia=ia, a=analysis, perito=perito).encode("utf-8")
     digest = hashlib.sha256(document).hexdigest()
     name = f"informe_{monitor_id}_{emitted.strftime('%Y%m%dT%H%M%SZ')}"
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)

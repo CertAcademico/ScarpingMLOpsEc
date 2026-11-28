@@ -486,6 +486,7 @@ td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top;overfl
 .firma{margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:40px}.firma div{border-top:1px solid var(--text);padding-top:6px;font-size:12px;color:var(--muted)}
 footer{margin-top:30px;font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
 .custodia{margin:8px 0 4px}.custodia .caja{fill:var(--panel);stroke:var(--line);stroke-width:1}.custodia .sello-caja{fill:var(--panel);stroke:var(--accent);stroke-width:2}.custodia .tt{fill:var(--text);font-weight:650;font-size:12px}.custodia .st{fill:var(--muted);font-size:10px}.custodia .mono{font:11px ui-monospace,monospace;fill:var(--muted)}.custodia .flecha{stroke:var(--muted);stroke-width:1.5;fill:none;marker-end:url(#fl)}.custodia .flecha-recta{stroke:var(--muted);stroke-width:1.5}.custodia .etqf{fill:var(--muted);font-size:10px}pre.verif{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;font:11px/1.6 ui-monospace,monospace;overflow-x:auto;white-space:pre;color:var(--text);margin:8px 0}
+.declaracion ul{margin:8px 0}.declaracion li{margin:5px 0}
 code{word-break:break-all}.hoja{overflow-wrap:anywhere}
 @media(max-width:720px){table{display:block;overflow-x:auto}td{min-width:90px}.hechos td:first-child{white-space:normal}.hoja{padding:22px 16px}.dos,.firma{grid-template-columns:1fr}.salto{grid-template-columns:14px 24px 1fr;}.salto .s-host,.salto .s-red{grid-column:3}.salto .s-ms{grid-column:3;text-align:left}.salto.cab{display:none}.barra{grid-template-columns:90px 1fr}.barra-num{grid-column:2;text-align:left}}
 @media print{:root{--bg:#fff;--paper:#fff;--text:#000;--muted:#555;--line:#ccc;--panel:#f2f2f2;--manual:#000}body{background:#fff}main{padding:0;max-width:none}.hoja{border:0;padding:0}
@@ -537,7 +538,7 @@ def grafo_custodia(a, monitor, timeline_registros, timeline_sha256):
             f'{drops}{cuerpo}</svg>')
 
 
-def generar(monitor, timeline, *, informe_id, emitido_at, timeline_sha256, timeline_registros, analista=None, caso=None, ia=None, a=None):
+def generar(monitor, timeline, *, informe_id, emitido_at, timeline_sha256, timeline_registros, analista=None, caso=None, ia=None, a=None, perito=None):
     """Devuelve el HTML completo del informe."""
     a = a or analizar(monitor, timeline)
     ultimo = a["ultimo"] or {}
@@ -621,6 +622,36 @@ def generar(monitor, timeline, *, informe_id, emitido_at, timeline_sha256, timel
     capturas = ('<div class="capturas">' + "".join(f'<figure><img src="../osint_evidence/{esc(e["snapshot"])}" alt="Snapshot del {esc(fecha(e["at"]))}" loading="lazy">'
                                                   f'<figcaption>{esc(fecha(e["at"]))}<br>SHA-256 {esc((e["sha256"] or "")[:16])}…</figcaption></figure>' for e in snaps) + "</div>") if snaps else ""
 
+    # Datos y declaración del perito
+    perito = perito or {}
+    registro = (perito.get("registro") or "").strip()
+    especialidad = (perito.get("especialidad") or "").strip()
+    contacto = (perito.get("contacto") or "").strip()
+    pericial_ficha = "".join(
+        f'<div><b>{esc(et)}</b><span>{esc(val)}</span></div>'
+        for et, val in (("Registro / colegiatura", registro), ("Especialidad", especialidad)) if val)
+    credencial_inline = ""
+    partes_cred = [x for x in (especialidad, f"registro N.º {registro}" if registro else "") if x]
+    if partes_cred:
+        credencial_inline = " (" + ", ".join(partes_cred) + ")"
+    num_decl = "13" if ia else "12"
+    if analista:
+        seccion_declaracion = (
+            f'<section class="declaracion"><h2>{num_decl}. Declaración del perito</h2>'
+            f'<p>El perito que suscribe, <b>{esc(analista)}</b>{esc(credencial_inline)}, declara bajo protesta de decir verdad:</p>'
+            f'<ul>'
+            f'<li>Que el presente dictamen se ha elaborado con imparcialidad, objetividad y conforme a su leal saber y entender.</li>'
+            f'<li>Que los hechos consignados corresponden a las observaciones registradas automáticamente por la herramienta durante el periodo indicado, y están respaldados por la evidencia inventariada y sus sumas de verificación SHA-256.</li>'
+            f'<li>Que la metodología aplicada sigue los lineamientos de ISO/IEC 27037:2012 y RFC 3227 para la identificación, adquisición y preservación de evidencia digital.</li>'
+            f'<li>Que no tiene interés en el asunto que se dictamina ni vínculo con las partes que comprometa su imparcialidad.</li>'
+            f'</ul>'
+            + (f'<p class="meta">Contacto del perito: {esc(contacto)}</p>' if contacto else "")
+            + f'<div class="firma"><div>Firma del perito<br><span class="meta">{esc(analista)}{esc(" · " + registro if registro else "")}</span></div><div>Lugar y fecha</div></div></section>')
+    else:
+        seccion_declaracion = (f'<section class="declaracion"><h2>{num_decl}. Declaración del perito</h2>'
+            f'<p class="vacio">No se indicó el perito responsable; defina el campo «analista» al emitir el informe para incluir la declaración y la firma.</p>'
+            f'<div class="firma"><div>Firma del perito / analista</div><div>Lugar y fecha</div></div></section>')
+
     # 9. Relacionamiento de evidencia digital
     rel = relaciones_evidencia(timeline)
     filas_rel = [[esc(fecha(r["at"])), f'<code>{esc(r["derivado"])}</code><br>SHA-256 <code>{esc(r["derivado_sha"] or "")}</code>',
@@ -659,6 +690,7 @@ def generar(monitor, timeline, *, informe_id, emitido_at, timeline_sha256, timel
 <div><b>N.º de informe</b><span class="mono">{esc(informe_id)}</span></div>
 <div><b>Caso / referencia</b><span>{esc(caso or "—")}</span></div>
 <div><b>Perito / analista</b><span>{esc(analista or "—")}</span></div>
+{pericial_ficha}
 <div><b>Emitido</b><span>{esc(fecha(emitido_at))}</span></div>
 <div><b>Periodo observado</b><span>{esc(fecha(a["inicio"], False))} – {esc(fecha(a["fin"], False))}</span></div>
 <div><b>Herramienta</b><span>{esc(HERRAMIENTA)} · informe v{VERSION_INFORME}</span></div>
@@ -678,6 +710,7 @@ def generar(monitor, timeline, *, informe_id, emitido_at, timeline_sha256, timel
 <li>Vigilancia DNS (interruptor por monitor): cuando está activa, cada consulta obtiene sin caché los registros A, AAAA, CNAME, NS, MX, TXT, CAA y SOA, y los compara con la observación anterior. El encendido y apagado queda en la línea de tiempo.</li>
 <li>Traza de red a petición del analista: <code>traceroute</code> (o <code>tracert</code>) hacia la IP del servidor, con PTR y sistema autónomo de cada salto (DNS de Team Cymru), más WHOIS del dominio.</li>
 <li>La herramienta no elude protecciones: si el sitio deniega el acceso, se conserva la respuesta de denegación como evidencia.</li>
+<li>La metodología sigue los lineamientos de <b>ISO/IEC 27037:2012</b> (identificación, recolección, adquisición y preservación de evidencia digital) y de <b>RFC 3227</b> (directrices para la recolección y el archivo de evidencia): preservación de cada respuesta, identificación por suma de verificación, cadena de custodia y documentación de cada paso. La herramienta no constituye una certificación formal de cumplimiento de dichas normas.</li>
 </ul></section>
 
 <section><h2>3. Línea de tiempo</h2>{svg_linea_tiempo(a)}
@@ -706,7 +739,7 @@ def generar(monitor, timeline, *, informe_id, emitido_at, timeline_sha256, timel
 <section><h2>{"12" if ia else "11"}. Integridad del informe</h2>
 <p>Al emitir este informe, la línea de tiempo del monitor (<code>data/monitors/{esc(monitor["id"])}.jsonl</code>) contenía <b>{esc(timeline_registros)}</b> registros y su SHA-256 era:</p>
 <p><code>{esc(timeline_sha256)}</code></p>
-<p class="meta">El SHA-256 de este documento HTML se guarda junto a él en un archivo <code>.sha256</code> con el mismo nombre y se registra en <code>data/reports/index.json</code>. Cualquier modificación del documento cambia ese valor.</p>
-<div class="firma"><div>Firma del perito / analista</div><div>Lugar y fecha</div></div></section>
+<p class="meta">El SHA-256 de este documento HTML se guarda junto a él en un archivo <code>.sha256</code> con el mismo nombre y se registra en <code>data/reports/index.json</code>. Cualquier modificación del documento cambia ese valor.</p></section>
+{seccion_declaracion}
 <footer>Generado por {esc(HERRAMIENTA)} el {esc(fecha(emitido_at))}. Documento autocontenido, sin JavaScript ni recursos remotos.</footer>
 </article></main></body></html>"""
