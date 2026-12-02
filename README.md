@@ -1,256 +1,106 @@
-# ScrapingMLOpsEc — Web Scraping · OSINT · Data Science
+# ScrapingMLOpsEc · Framework abierto de CTI y OSINT
 
-Plataforma educativa y funcional para **Data Scientists** que cubre web scraping, inteligencia de fuentes abiertas (OSINT) y preprocesamiento de datos para Machine Learning.
+[![Licencia: MIT](https://img.shields.io/badge/Licencia-MIT-yellow.svg)](LICENSE)
+![Python](https://img.shields.io/badge/Python-3.9%2B-blue?logo=python&logoColor=white)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-1.0.0-green)
 
----
+Framework **gratuito y de código abierto** para aprender y practicar **inteligencia de amenazas (CTI)** y **OSINT** en español: desde extraer datos de una página hasta vigilar publicaciones sobre fugas de información y emitir un informe pericial con cadena de custodia.
 
-## Estructura del Proyecto
-
-```
-ScrapingMLOpsEc/
-├── scraper_universal.py          ← Scraper web (cualquier URL, exporta CSV/JSON)
-├── scraping_real.py              ← Ejemplos de scraping en sitios reales
-├── ejemplos_basicos.py           ← Introducción a BeautifulSoup4
-├── ejercicios_practicos.py       ← Ejercicios guiados
-│
-├── osint_tools/
-│   ├── osint_cli.py              ← OSINT unificado: dominio + IP (NUEVO)
-│   ├── email_finder.py           ← Búsqueda de emails por dominio
-│   └── ip_checker.py             ← Geolocalización e ISP de una IP
-│
-├── ml_data_science/
-│   └── preprocessing.py          ← Pipeline de preprocesamiento para ML
-│
-├── tools/
-│   └── project_manager.py        ← Gestor de proyectos de análisis
-│
-├── requirements.txt              ← Todas las dependencias
-└── CHEAT_SHEET.md                ← Referencia rápida de BeautifulSoup4
-```
+Está pensado para estudiantes, analistas SOC, equipos de respuesta a incidentes y peritos informáticos que quieran capacitarse con herramientas reales que corren en su propio equipo.
 
 ---
 
-## Instalación
+## Qué incluye
+
+| Componente | Para qué sirve |
+|---|---|
+| **F0R3nsic Web** (`app.py`) | Plataforma web local con cuatro áreas de trabajo (ver abajo). |
+| **Mapa de relaciones** | Explora un sitio, dibuja sus enlaces y guarda cada respuesta como evidencia con SHA-256. |
+| **Monitoreo** | Sigue una URL en el tiempo: estado HTTP, contenido, DNS, TLS, traza de red, snapshots y capturas manuales. |
+| **Fugas** | Vigila fuentes abiertas de CTI (RSS y Telegram), detecta publicaciones sobre fugas, las prioriza con una lista de vigilancia y preserva la página en HTML, WARC y PNG. |
+| **Informe pericial** | Genera el informe con línea de tiempo, inventario de evidencias, relacionamiento y declaración del perito (ISO/IEC 27037, RFC 3227). Análisis asistido por IA opcional. |
+| `osint_tools/` | CLI de OSINT para dominios e IP (WHOIS, DNS, cabeceras de seguridad, geolocalización). |
+| `scraper_universal.py` | Scraper de línea de comandos con exportación a JSON y CSV. |
+| `ml_data_science/` | Preprocesamiento de datos para Machine Learning. |
+| `docs/` | Tutoriales y la ruta de aprendizaje CTI. |
+
+### Fuentes de fugas preconfiguradas
+
+Dark Web Informer · Daily Dark Web · Ransomware.live · Have I Been Pwned · DataBreaches.net · Security Affairs · Hackread · Hackmanac · The Record · WeLiveSecurity (ES) · Telegram @VECERTRadar · Telegram @DarkfeedNews.
+
+Además puedes agregar cualquier feed RSS/Atom o canal público de Telegram.
+
+---
+
+## Inicio rápido
 
 ```bash
-# 1. Clonar el repositorio
 git clone https://github.com/CertAcademico/ScarpingMLOpsEc.git
-cd ScrapingMLOpsEc
+cd ScarpingMLOpsEc
 
-# 2. Crear entorno virtual
 python3 -m venv venv
-source venv/bin/activate        # macOS / Linux
-# venv\Scripts\activate         # Windows
-
-# 3. Instalar dependencias
+source venv/bin/activate             # Windows: venv\Scripts\activate
 pip install -r requirements.txt
+python -m playwright install chromium  # opcional: snapshots PNG
+
+python app.py
 ```
+
+Abre **http://127.0.0.1:8000**. La plataforma solo escucha en tu equipo, y todo lo que captura se guarda en `data/`, que nunca se sube al repositorio.
+
+**Opcional:**
+- El análisis asistido por IA requiere Python 3.10+ y la variable `ANTHROPIC_API_KEY`.
+- Con `WAYBACK_ACCESS_KEY` y `WAYBACK_SECRET_KEY` (claves gratuitas de archive.org), el guardado en la Wayback Machine es más fiable.
 
 ---
 
-## Herramientas
+## Ruta de aprendizaje
 
-### Web Scraper Universal
-
-Extrae información estructurada de cualquier URL. Detecta automáticamente HTML y JSON, y puede exportar los resultados.
-
-```bash
-# Scraping básico (muestra en pantalla)
-python3 scraper_universal.py https://quotes.toscrape.com
-
-# Exportar a JSON
-python3 scraper_universal.py https://quotes.toscrape.com --output resultado.json
-
-# Scraping con selector CSS y exportar a CSV
-python3 scraper_universal.py https://books.toscrape.com \
-    --selector article.product_pod \
-    --output libros.csv
-
-# Modo interactivo (menú)
-python3 scraper_universal.py
-```
-
-**Qué extrae:**
-- Título, meta descripción
-- Encabezados H1/H2/H3
-- Primeros 10 enlaces con texto y URL
-- Imágenes con alt y src
-- Párrafos y listas
-- Estadísticas de la página (total de tags, divs, tablas, etc.)
+| # | Módulo | Documento |
+|---|---|---|
+| 0 | Instalación paso a paso | [docs/01-instalacion.md](docs/01-instalacion.md) |
+| 1–3 | Scraping y OSINT por línea de comandos | [docs/02-herramientas-cli.md](docs/02-herramientas-cli.md) · [docs/03-cheat-sheet-beautifulsoup.md](docs/03-cheat-sheet-beautifulsoup.md) |
+| 4–6 | Plataforma F0R3nsic Web: mapa, monitoreo, fugas e informe | [docs/04-plataforma-f0r3nsic-web.md](docs/04-plataforma-f0r3nsic-web.md) |
+| ★ | Ruta CTI con ejercicios y entregables | [docs/05-ruta-aprendizaje-cti.md](docs/05-ruta-aprendizaje-cti.md) |
 
 ---
 
-### OSINT CLI — Análisis de Dominios e IPs
+## Principios de diseño
 
-Herramienta unificada que detecta automáticamente si el objetivo es un dominio o IP y genera un reporte visual completo con tablas coloreadas.
-
-```bash
-# Analizar dominio
-python3 osint_tools/osint_cli.py github.com
-
-# Analizar IP
-python3 osint_tools/osint_cli.py 8.8.8.8
-
-# Analizar y exportar a JSON
-python3 osint_tools/osint_cli.py google.com --output reporte.json
-
-# Modo interactivo (menú)
-python3 osint_tools/osint_cli.py
-```
-
-**Para dominios muestra:**
-
-| Sección | Datos |
-|---|---|
-| WHOIS | Registrador, fechas de creación/expiración, nameservers, estado |
-| DNS | Registros A, AAAA, MX, NS, TXT, CNAME, SOA |
-| HTTP / Seguridad | Status, servidor, HSTS, CSP, X-Frame-Options, Referrer-Policy |
-| IP asociada | País, ciudad, ISP, ASN, detección de proxy/VPN |
-
-**Para IPs muestra:**
-
-| Sección | Datos |
-|---|---|
-| Geolocalización | País, región, ciudad, coordenadas, timezone |
-| Red | ISP, organización, ASN |
-| Seguridad | Es proxy/VPN, es hosting/datacenter |
-| Reverso | Hostname (PTR) |
+- **Local y verificable:** cada respuesta se guarda con su SHA-256, fecha UTC y origen de la consulta. Los snapshots se generan sin conexión y sin JavaScript a partir del HTML capturado.
+- **Sin tocar lo ilícito:** los archivos, bases de datos, enlaces `.onion` y servicios de descarga que mencione una publicación **nunca se visitan ni se descargan**. Solo se registran como texto, marcados «no visitado».
+- **Sin evasión:** si un sitio bloquea (403, Cloudflare, inicio de sesión), se documenta el bloqueo y se ofrece la captura manual del analista. La herramienta no intenta eludir controles de acceso.
+- **Explicable:** la detección de fugas usa reglas visibles (palabras clave con peso, volumen, categoría y lista de vigilancia), no una caja negra.
 
 ---
 
-### Email Finder
+## Uso ético y legal
 
-Busca emails expuestos públicamente en las páginas principales de un dominio.
+Este framework es para **formación y defensa**. Al usarlo te comprometes a:
 
-```python
-from osint_tools.email_finder import EmailFinder
+- Investigar solo fuentes públicas u objetivos para los que tengas autorización.
+- No descargar, redistribuir ni publicar datos personales procedentes de fugas.
+- Respetar los términos de uso y el `robots.txt` de los sitios, y no hacer consultas masivas.
+- Cumplir la legislación aplicable de protección de datos y delitos informáticos de tu país.
 
-finder = EmailFinder("empresa.com")
-emails = finder.find_company_emails()
-finder.save_to_file("emails.txt")
-```
-
----
-
-### IP Checker
-
-Geolocalización e ISP de una IP puntual.
-
-```python
-from osint_tools.ip_checker import IPChecker
-
-checker = IPChecker("1.1.1.1")
-checker.print_report()
-```
+Los autores no se hacen responsables del uso indebido de la herramienta.
 
 ---
 
-### Preprocesamiento ML
+## Contribuir
 
-Pipeline de limpieza y transformación de datos para Machine Learning.
+Las contribuciones son bienvenidas: nuevas fuentes de CTI, reglas de detección, ejercicios o traducciones.
 
-```python
-from ml_data_science.preprocessing import DataPreprocessor
+1. Haz un fork y crea una rama (`git checkout -b feat/mi-mejora`).
+2. Explica en el pull request qué cambia y cómo lo probaste.
+3. No incluyas datos de `data/`, credenciales ni datos personales.
 
-proc = DataPreprocessor("datos.csv")
-proc.get_info()
-proc.handle_missing_values(strategy="mean")
-proc.remove_duplicates()
-proc.remove_outliers(method="iqr")
-proc.encode_categorical()
-proc.scale_features(method="standard")
-proc.save("datos_limpios.csv")
-```
-
-**Métodos disponibles:**
-
-| Método | Descripción |
-|---|---|
-| `handle_missing_values(strategy)` | Imputa faltantes: `mean`, `median`, `most_frequent` |
-| `remove_duplicates()` | Elimina filas duplicadas |
-| `remove_outliers(method)` | IQR o Z-score |
-| `encode_categorical(columns)` | Label Encoding de variables categóricas |
-| `scale_features(method)` | `standard` (StandardScaler) o `minmax` |
-| `reset()` | Vuelve a los datos originales |
+Para reportar un problema o proponer una fuente, abre un *issue*.
 
 ---
 
-### Gestor de Proyectos
+## Licencia y autoría
 
-Crea y gestiona proyectos de análisis de datos con estructura estandarizada.
+Distribuido bajo la [licencia MIT](LICENSE): puedes usarlo, modificarlo y compartirlo libremente, conservando el aviso de autoría.
 
-```bash
-# Crear proyecto
-python3 tools/project_manager.py --create "Mi Análisis" --type ml
-
-# Listar proyectos
-python3 tools/project_manager.py --list
-
-# Abrir proyecto (ver estructura y archivos)
-python3 tools/project_manager.py --open "Mi Análisis"
-
-# Estadísticas
-python3 tools/project_manager.py --stats
-
-# Eliminar
-python3 tools/project_manager.py --delete "Mi Análisis"
-```
-
-**Estructura generada por proyecto:**
-```
-Mi Análisis/
-├── data/raw/          ← Datos crudos (sin tocar)
-├── data/processed/    ← Datos limpios
-├── data/external/     ← Fuentes externas
-├── scripts/           ← Scripts Python
-├── notebooks/         ← Jupyter Notebooks
-├── models/            ← Modelos entrenados
-├── results/           ← Resultados y reportes
-├── docs/
-├── README.md
-└── config.json
-```
-
----
-
-## Dependencias
-
-```
-beautifulsoup4   Web scraping / parsing HTML
-requests         Peticiones HTTP
-lxml             Parser HTML rápido
-dnspython        Consultas DNS (OSINT)
-python-whois     Consultas WHOIS (OSINT)
-rich             Presentación visual en terminal
-pandas           Análisis de datos
-numpy            Computación numérica
-scikit-learn     Machine Learning
-scipy            Estadísticas
-openpyxl         Lectura/escritura Excel
-```
-
----
-
-## Consideraciones éticas
-
-- Respeta el archivo `robots.txt` del sitio objetivo.
-- No automatices peticiones masivas sin control de velocidad.
-- Usa estas herramientas únicamente en sistemas y dominios para los que tienes autorización.
-- Las herramientas OSINT consultan únicamente información pública disponible en internet.
-
----
-
-## Autor y comunidad
-
-Creado por **CertAcademico** para la comunidad de ciberseguridad y Data Science hispanohablante.
-
-Si este proyecto te fue útil:
-- Síguenos en GitHub: [github.com/CertAcademico](https://github.com/CertAcademico)
-- Síguenos en LinkedIn y deja un comentario contando cómo lo usaste
-- Únete a la comunidad: **@RedCiberSeg**
-
-Comentarios, sugerencias y pull requests son bienvenidos.
-
----
-
-**Versión:** 2.0 — Noviembre 2026
+Creado por **CertAcademico** para la comunidad hispanohablante de ciberseguridad. Comunidad: **@RedCiberSeg** · [github.com/CertAcademico](https://github.com/CertAcademico)

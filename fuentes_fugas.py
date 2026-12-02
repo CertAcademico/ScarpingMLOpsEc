@@ -142,6 +142,10 @@ PRESETS = {
         "tipo": "rss", "nombre": "WeLiveSecurity (ES)", "url": "https://www.welivesecurity.com/es/rss/feed/", "intervalo": 10800,
         "descripcion": "ESET en español: incidentes y filtraciones en Latinoamérica.",
     },
+    "vecertradar": {
+        "tipo": "telegram", "nombre": "Telegram @VECERTRadar", "url": "https://t.me/s/VECERTRadar", "canal": "VECERTRadar", "intervalo": 3600,
+        "descripcion": "Canal público de VECERT Analyzer (CTI Latinoamérica). analyzer.vecert.io exige un desafío de Cloudflare y no se lee.",
+    },
     "darkfeed": {
         "tipo": "telegram", "nombre": "Telegram @DarkfeedNews", "url": "https://t.me/s/DarkfeedNews", "canal": "DarkfeedNews", "intervalo": 3600,
         "descripcion": "Canal público de Telegram sobre víctimas de ransomware y filtraciones.",

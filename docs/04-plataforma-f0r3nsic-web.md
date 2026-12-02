@@ -106,10 +106,12 @@ La pestaña **Fugas** lee fuentes públicas que informan sobre fugas de informac
   | Hackmanac | `hackmanac.com/feed` | Resumen semanal de ciberataques |
   | The Record | `therecord.media/feed` | Noticias de ciberseguridad |
   | WeLiveSecurity (ES) | `welivesecurity.com/es/rss/feed/` | ESET en español, foco en Latinoamérica |
+  | Telegram @VECERTRadar | `t.me/s/VECERTRadar` | Canal público de VECERT Analyzer (CTI Latinoamérica) |
   | Telegram @DarkfeedNews | `t.me/s/DarkfeedNews` | Víctimas de ransomware y filtraciones |
 
 - **Dark Web Informer** abre además el resumen diario («Daily Dose»), donde cada tarjeta es un post publicado en X. Así se obtiene el texto y el enlace `x.com/DarkWebInformer/status/…` de cada post sin iniciar sesión en X. En Telegram, `@DarkWebInformer` es una cuenta de usuario, no un canal: no se puede vigilar.
 - **Daily Dark Web**: la cuenta `@DailyDarkWeb` de X no se puede leer sin sesión y no tiene canal público de Telegram. Se lee su sitio, que publica cada caso como artículo.
+- **VECERT Analyzer**: `analyzer.vecert.io` muestra un desafío de Cloudflare a los clientes automatizados, así que no se lee (la herramienta no evade esas protecciones). Se vigila su canal público de Telegram `@VECERTRadar`; para el sitio, usa la captura manual del analista.
 - **RSS / Atom** de cualquier sitio. Opcionalmente, un «resumen diario»: entradas cuyo título contiene un texto (por ejemplo `daily dose`) se abren y se extrae cada publicación con un selector CSS (por ejemplo `.op-email-card`).
 - **Canal público de Telegram**: se lee la vista pública `t.me/s/<canal>`. Al agregarlo se comprueba que exista esa vista; los canales privados y las cuentas de usuario se rechazan.
 
