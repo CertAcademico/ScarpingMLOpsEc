@@ -85,3 +85,69 @@ Al emitir el informe se puede marcar «Incluir análisis técnico asistido por I
 - `F0R3NSIC_IA_MODELO`: por defecto, `claude-opus-5-5`, con esfuerzo bajo y respaldo automático de modelo si la solicitud se rechaza.
 
 Antes de cada llamada se cuentan los tokens de entrada y se rechaza la solicitud si no cabe en lo que queda del día. Si el mismo resumen ya se analizó, se reutiliza la respuesta guardada en `data/ia_cache/` sin consumir tokens. El consumo diario se guarda en `data/ia_uso.json`.
+
+## Fugas: vigilancia de publicaciones en fuentes abiertas
+
+La pestaña **Fugas** lee fuentes públicas que informan sobre fugas de información, detecta las publicaciones relevantes y preserva la página donde se publicaron, como un archivo web. **Nunca visita ni descarga** los archivos, bases de datos, enlaces `.onion` o servicios de descarga que la publicación mencione: se registran solo como texto, marcados «no visitado».
+
+### Fuentes
+
+- **Preconfiguradas** (se eligen en el selector o con «Agregar las N preconfiguradas»):
+
+  | Fuente | Feed | Contenido |
+  |---|---|---|
+  | Dark Web Informer | `darkwebinformer.com/rss/` + resumen diario | Posts de `@DarkWebInformer` en X (ver abajo) |
+  | Daily Dark Web | `dailydarkweb.net/feed/` | Sitio de `@DailyDarkWeb`: brechas, ventas de accesos y bases de datos |
+  | Ransomware.live | `ransomware.live/rss.xml` | Víctimas nuevas en sitios de filtración de ransomware |
+  | Have I Been Pwned | `feeds.feedburner.com/HaveIBeenPwnedLatestBreaches` | Brechas verificadas, con número de cuentas |
+  | DataBreaches.net | `databreaches.net/feed/` | Periodismo sobre brechas |
+  | Security Affairs | `securityaffairs.com/category/data-breach/feed` | Categoría «Data Breach» |
+  | Hackread | `hackread.com/feed/` | Filtraciones y ventas en foros |
+  | Hackmanac | `hackmanac.com/feed` | Resumen semanal de ciberataques |
+  | The Record | `therecord.media/feed` | Noticias de ciberseguridad |
+  | WeLiveSecurity (ES) | `welivesecurity.com/es/rss/feed/` | ESET en español, foco en Latinoamérica |
+  | Telegram @DarkfeedNews | `t.me/s/DarkfeedNews` | Víctimas de ransomware y filtraciones |
+
+- **Dark Web Informer** abre además el resumen diario («Daily Dose»), donde cada tarjeta es un post publicado en X. Así se obtiene el texto y el enlace `x.com/DarkWebInformer/status/…` de cada post sin iniciar sesión en X. En Telegram, `@DarkWebInformer` es una cuenta de usuario, no un canal: no se puede vigilar.
+- **Daily Dark Web**: la cuenta `@DailyDarkWeb` de X no se puede leer sin sesión y no tiene canal público de Telegram. Se lee su sitio, que publica cada caso como artículo.
+- **RSS / Atom** de cualquier sitio. Opcionalmente, un «resumen diario»: entradas cuyo título contiene un texto (por ejemplo `daily dose`) se abren y se extrae cada publicación con un selector CSS (por ejemplo `.op-email-card`).
+- **Canal público de Telegram**: se lee la vista pública `t.me/s/<canal>`. Al agregarlo se comprueba que exista esa vista; los canales privados y las cuentas de usuario se rechazan.
+
+Cada fuente se consulta en su intervalo (de 15 minutos a 24 horas) mientras `app.py` esté en marcha, o con «Consultar ahora».
+
+### Detección
+
+Reglas explicables: palabras clave con peso (breach, leak, database, dump, ransomware, for sale, filtración, base de datos…), volumen (`38 GB`, `910,000 records`), categoría de la fuente y la **lista de vigilancia**. De cada publicación se extraen, de forma orientativa, la posible víctima, los países, los tipos de dato, el precio, los grupos o actores y los dominios mencionados (también los escritos como `dominio[.]com`).
+
+- **Alta**: coincide con un término de la lista de vigilancia (organizaciones, marcas, dominios como `cliente.com.ec`, sufijos como `.ec`, países).
+- **Media**: varios indicadores fuertes, o indicadores más un volumen.
+- **Baja**: un indicador fuerte.
+
+El umbral «Guardar alertas desde» descarta las de menor prioridad.
+
+### Preservación (tipo Wayback, local)
+
+De cada alerta se captura **solo la página de la publicación**, es decir, el artículo, el resumen diario o la vista incrustada del post de Telegram. Si el recurso no es una página HTML, la conexión se cierra antes de leer el cuerpo. Se guardan en `data/osint_evidence/`:
+
+- el **HTML** con su SHA-256;
+- un **WARC 1.1** (`.warc.gz`) con la petición y la respuesta, que se puede abrir con [ReplayWeb.page](https://replayweb.page) o `warcio`. El cuerpo va descomprimido y con el mismo SHA-256 que el HTML; las cabeceras de codificación originales quedan como `X-Archive-Orig-*`;
+- un **snapshot PNG** renderizado sin conexión ni JavaScript;
+- la **página de la fuente** (RSS o listado de Telegram) en el momento de la detección, que prueba que la publicación figuraba allí.
+
+### Wayback Machine (opcional, por alerta)
+
+- «Consultar Wayback» busca una copia ya archivada en archive.org.
+- «Guardar en Wayback» pide a *Save Page Now* que archive la URL elegida: la página capturada o el enlace del post. Así se obtiene un sello de tiempo de un tercero independiente.
+
+Solo se envía esa URL; nunca los enlaces que la publicación menciona. La URL queda pública en archive.org. El modo anónimo suele responder HTTP 429 cuando hay mucha demanda. Con las claves gratuitas de `archive.org/account/s3.php` en `WAYBACK_ACCESS_KEY` y `WAYBACK_SECRET_KEY` (al iniciar `app.py`) se usa la API autenticada, que es más fiable.
+
+### Al informe pericial
+
+«Llevar a monitoreo e informe» crea o reutiliza un monitor de la página capturada, con una consulta diaria para documentar si la publicación se retira, y añade a su línea de tiempo un registro **fuga** con el texto, los hallazgos, la captura, el WARC y las copias de Wayback. El informe emitido desde ese monitor incluye:
+
+- la sección «Publicaciones sobre fugas de información incorporadas»;
+- el WARC y la página de la fuente en el inventario de evidencias;
+- la relación WARC ↔ HTML en el relacionamiento de evidencia;
+- los enlaces mencionados con el tratamiento «No visitado».
+
+Las alertas, la configuración y los identificadores ya vistos se guardan en `data/fugas/`.

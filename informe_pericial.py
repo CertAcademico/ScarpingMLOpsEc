@@ -73,6 +73,7 @@ def analizar(monitor, timeline):
     manual = [r for r in timeline if r.get("tipo") == "manual"]
     eventos = [r for r in timeline if r.get("tipo") == "evento"]
     trazas = [r for r in timeline if r.get("tipo") == "traza"]
+    fugas = [r for r in timeline if r.get("tipo") == "fuga"]
     instantes = [_dt(r.get("at")) for r in timeline if _dt(r.get("at"))]
     inicio = min(instantes) if instantes else _dt(monitor.get("created_at"))
     fin = max(instantes) if instantes else inicio
@@ -149,6 +150,15 @@ def analizar(monitor, timeline):
     for registro in manual:
         hechos.append({"at": registro.get("observado_at") or registro["at"], "clase": "manual", "titulo": "Captura manual del analista",
                        "detalle": f"{registro.get('nombre_original')} · SHA-256 {registro.get('sha256', '')[:16]}… · {registro.get('nota') or 'sin nota'}"})
+    for registro in fugas:
+        d = registro.get("deteccion") or {}
+        resumen = (registro.get("titulo") or registro.get("texto") or "")[:220]
+        partes = [f"{registro.get('fuente')}: «{resumen}»", f"prioridad {d.get('prioridad') or '—'}"]
+        if registro.get("sha256"):
+            partes.append(f"página capturada, SHA-256 {registro['sha256'][:16]}…")
+        if registro.get("wayback"):
+            partes.append(f"Wayback: {registro['wayback'][-1]['url']}")
+        hechos.append({"at": registro["at"], "clase": "fuga", "titulo": "Publicación sobre fuga de información incorporada", "detalle": " · ".join(partes)})
     ruta_previa = None
     for traza in trazas:
         ruta = [s.get("ip") for s in (traza.get("traza") or {}).get("saltos", []) if s.get("ip")]
@@ -171,7 +181,7 @@ def analizar(monitor, timeline):
             item = ips_servidor.setdefault(ip, {"ip": ip, "primera": registro["at"], "ultima": registro["at"], "veces": 0})
             item["ultima"], item["veces"] = registro["at"], item["veces"] + 1
     origenes = {}
-    for registro in auto + manual + trazas:
+    for registro in auto + manual + trazas + fugas:
         origen = registro.get("origen") or {}
         if not origen.get("ip"):
             continue
@@ -183,8 +193,21 @@ def analizar(monitor, timeline):
     for registro in timeline:
         if registro.get("evidence_file") and registro.get("sha256") and not registro.get("evidencia_reutilizada") and registro["evidence_file"] not in vistos:
             vistos.add(registro["evidence_file"])
-            evidencias.append({"at": registro["at"], "archivo": registro["evidence_file"], "sha256": registro["sha256"], "bytes": registro.get("bytes"),
-                               "tipo": "Captura manual" if registro.get("tipo") == "manual" else f"Respuesta HTTP {registro.get('status') or '—'}"})
+            tipo = ("Captura manual" if registro.get("tipo") == "manual" else
+                    f"Respuesta HTTP {registro.get('status') or '—'} · publicación sobre fuga" if registro.get("tipo") == "fuga" else
+                    f"Respuesta HTTP {registro.get('status') or '—'}")
+            evidencias.append({"at": registro.get("captura_at") or registro["at"], "archivo": registro["evidence_file"], "sha256": registro["sha256"],
+                               "bytes": registro.get("bytes"), "tipo": tipo})
+        warc = registro.get("warc") or {}
+        if warc.get("file") and warc["file"] not in vistos:
+            vistos.add(warc["file"])
+            evidencias.append({"at": registro.get("captura_at") or registro["at"], "archivo": f"data/osint_evidence/{warc['file']}", "sha256": warc.get("sha256"),
+                               "bytes": warc.get("bytes"), "tipo": "Archivo WARC (petición y respuesta)"})
+        listado = registro.get("listado") or {}
+        if listado.get("evidence_file") and listado["evidence_file"] not in vistos:
+            vistos.add(listado["evidence_file"])
+            evidencias.append({"at": listado.get("at") or registro["at"], "archivo": listado["evidence_file"], "sha256": listado.get("sha256"),
+                               "bytes": None, "tipo": "Página de la fuente (listado donde figuraba la publicación)"})
         snapshot = registro.get("snapshot") or {}
         if snapshot.get("file") and snapshot["file"] not in vistos:
             vistos.add(snapshot["file"])
@@ -195,7 +218,7 @@ def analizar(monitor, timeline):
     ultimo_auto = auto[-1] if auto else None
     p95 = tiempos[min(len(tiempos) - 1, int(len(tiempos) * 0.95))] if tiempos else None
     return {
-        "monitor": monitor, "auto": auto, "manual": manual, "eventos": eventos, "trazas": trazas,
+        "monitor": monitor, "auto": auto, "manual": manual, "eventos": eventos, "trazas": trazas, "fugas": fugas,
         "inicio": inicio.isoformat() if inicio else None, "fin": fin.isoformat() if fin else None, "segundos_periodo": segundos_periodo,
         "total": len(auto), "clases": clases, "codigos": codigos, "cambios": cambios, "lagunas": lagunas,
         "segundos_laguna": sum(l["segundos"] for l in lagunas),
@@ -210,8 +233,25 @@ def analizar(monitor, timeline):
 def dictamen(a):
     """Conclusiones descriptivas, redactadas solo a partir de los datos calculados."""
     m, total = a["monitor"], a["total"]
+    frase_fugas = None
+    if a.get("fugas"):
+        ultimas = {r.get("alerta_id") or r["at"]: r for r in a["fugas"]}
+        fuentes = sorted({r.get("fuente") or "—" for r in ultimas.values()})
+        con_wayback = sum(1 for r in ultimas.values() if r.get("wayback"))
+        varias = len(ultimas) > 1
+        if varias:
+            frase_fugas = (f"Se incorporaron {len(ultimas)} publicaciones sobre fugas de información detectadas en fuentes abiertas ({', '.join(fuentes)}); "
+                           f"la página de cada una se preservó con su SHA-256 y en formato WARC")
+            if con_wayback:
+                frase_fugas += f", y {con_wayback} cuenta{'n' if con_wayback != 1 else ''} además con copia en la Wayback Machine de Internet Archive"
+            frase_fugas += ". Los enlaces que esas publicaciones mencionan no se visitaron ni se descargaron."
+        else:
+            frase_fugas = (f"Se incorporó 1 publicación sobre una fuga de información detectada en fuentes abiertas ({', '.join(fuentes)}); "
+                           f"su página se preservó con su SHA-256 y en formato WARC"
+                           + (", y cuenta además con copia en la Wayback Machine de Internet Archive" if con_wayback else "")
+                           + ". Los enlaces que la publicación menciona no se visitaron ni se descargaron.")
     if not total:
-        return ["El monitor aún no registra consultas automáticas; no hay base para conclusiones."]
+        return [f for f in ("El monitor aún no registra consultas automáticas; no hay base para conclusiones sobre disponibilidad.", frase_fugas) if f]
     pct = lambda n: f"{n / total * 100:.1f} %"
     respondidas = total - a["clases"].get("none", 0)
     frases = [
@@ -245,6 +285,8 @@ def dictamen(a):
                       f"{traza.get('destino')} en {len(traza.get('saltos', []))} saltos" + (f"; el último salto que respondió pertenece a {red.get('asn')} {red.get('titular') or ''}".rstrip() + "." if red.get("asn") else "."))
     if a["manual"]:
         frases.append(f"El analista incorporó {len(a['manual'])} capturas manuales, identificadas por su SHA-256 en el inventario de evidencias.")
+    if frase_fugas:
+        frases.insert(0, frase_fugas)
     return frases
 
 
@@ -475,7 +517,7 @@ table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}th{text-al
 td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top;overflow-wrap:anywhere}td code,.mono{font:11px ui-monospace,monospace}
 .hechos td:first-child{white-space:nowrap;font:11px ui-monospace,monospace}.etiqueta{display:inline-block;font-size:10px;font-weight:700;padding:1px 7px;border-radius:10px;background:var(--panel);white-space:nowrap}
 .c-dns{background:var(--dns);color:#fff}.c-estado{background:var(--warn);color:#1b1300}.c-contenido{background:var(--trace);color:#fff}.c-laguna{background:transparent;border:1px dashed var(--muted)}.c-traza{background:var(--trace);color:#fff}
-.c-manual{background:var(--manual);color:var(--paper)}.c-ip,.c-tls{background:#c2571a;color:#fff}
+.c-manual{background:var(--manual);color:var(--paper)}.c-fuga{background:#b3261e;color:#fff}.fuga{border:1px solid var(--line);border-left:4px solid #b3261e;border-radius:8px;padding:12px 16px;margin:14px 0}.fuga blockquote{margin:8px 0;padding:8px 12px;background:var(--panel);border-radius:6px;white-space:pre-wrap}.c-ip,.c-tls{background:#c2571a;color:#fff}
 .ruta{list-style:none;padding:0;margin:10px 0}.salto{display:grid;grid-template-columns:16px 28px minmax(120px,1fr) minmax(140px,1.3fr) minmax(170px,1.6fr) 70px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px;position:relative}
 .salto.cab{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);border-bottom-width:2px}.punto{width:12px;height:12px;border-radius:50%}
 .salto:not(.cab):not(:last-child) .punto:after{content:"";position:absolute;left:5px;top:26px;width:2px;height:calc(100% - 14px);background:var(--line)}
@@ -504,7 +546,54 @@ def relaciones_evidencia(timeline):
                         "derivado": f"data/osint_evidence/{snap['file']}", "derivado_sha": snap.get("sha256"),
                         "origen": snap["html"], "nota": snap.get("render") or "",
                         "manual": registro.get("tipo") == "manual"})
+        warc = registro.get("warc") or {}
+        if warc.get("file") and registro.get("evidence_file"):
+            rel.append({"at": registro.get("captura_at") or registro["at"], "derivado": f"data/osint_evidence/{warc['file']}", "derivado_sha": warc.get("sha256"),
+                        "origen": registro["evidence_file"], "manual": False,
+                        "nota": "Mismo intercambio HTTP: el cuerpo de la respuesta dentro del WARC tiene el SHA-256 del archivo de origen"})
     return rel
+
+
+def seccion_fugas(a):
+    """Publicaciones sobre fugas incorporadas desde la vigilancia de fuentes abiertas (última versión de cada alerta)."""
+    ultimas = list({r.get("alerta_id") or r["at"]: r for r in a.get("fugas") or []}.values())
+    if not ultimas:
+        return ""
+    lista = lambda valores: esc(", ".join(valores)) if valores else "—"
+    bloques = []
+    for r in ultimas[-30:]:
+        d = r.get("deteccion") or {}
+        filas = [
+            ["Fuente", f'{esc(r.get("fuente"))} · <code>{esc(r.get("fuente_url"))}</code>'],
+            ["Enlace de la publicación", f'<code>{esc(r.get("enlace") or "—")}</code>'],
+            ["Publicada / detectada", f'{esc(fecha(r.get("fecha_publicacion")))} / {esc(fecha(r.get("detectado_at")))}'],
+            ["Posible víctima (heurística)", esc(d.get("victima") or "—")],
+            ["Volumen y precio mencionados", lista((d.get("volumen") or []) + (d.get("precio") or []))],
+            ["Países", lista(d.get("paises"))], ["Tipos de dato mencionados", lista(d.get("datos"))],
+            ["Grupos / actores", lista((d.get("grupos") or []) + (d.get("actores") or []))], ["Dominios mencionados", lista(d.get("dominios"))],
+            ["Coincidencias con la lista de vigilancia", lista(d.get("vigilancia"))],
+            ["Criterio de detección", f'prioridad <b>{esc(d.get("prioridad") or "—")}</b> · puntuación {esc(d.get("puntuacion"))} · {lista(d.get("palabras"))}'],
+        ]
+        if r.get("sha256"):
+            filas.append(["Página preservada", f'<code>{esc(r.get("captura_url"))}</code> · HTTP {esc(r.get("status"))} · {esc(fecha(r.get("captura_at")))}<br>'
+                                               f'HTML <code>{esc(r.get("evidence_file"))}</code><br>SHA-256 <code>{esc(r.get("sha256"))}</code>'])
+        elif r.get("captura_error"):
+            filas.append(["Página preservada", f'<span class="vacio">No se pudo capturar: {esc(r["captura_error"])}</span>'])
+        if (r.get("warc") or {}).get("file"):
+            filas.append(["WARC", f'<code>data/osint_evidence/{esc(r["warc"]["file"])}</code><br>SHA-256 <code>{esc(r["warc"].get("sha256"))}</code>'])
+        filas.append(["Wayback Machine", "<br>".join(f'<code>{esc(w["url"])}</code> · {esc(fecha(w.get("fecha")))} ({"captura solicitada" if w.get("accion") == "guardar" else "copia existente"})'
+                                                     for w in r.get("wayback") or []) or '<span class="vacio">Sin copia registrada en la Wayback Machine.</span>'])
+        enlaces = r.get("enlaces_mencionados") or []
+        tabla_enlaces = (_tabla([[f'<code>{esc(e.get("url"))}</code>', esc(e.get("clase")), "No visitado"] for e in enlaces[:30]], ["Enlace mencionado", "Clase", "Tratamiento"])
+                         if enlaces else '<p class="meta">La publicación no menciona otros enlaces.</p>')
+        titulo = r.get("titulo") or (f'{r.get("etiqueta")} · ' if r.get("etiqueta") else "") + (r.get("resumen_titulo") or "Publicación")
+        bloques.append(f'<div class="fuga"><h4>{esc(titulo)}</h4><blockquote>{esc(r.get("texto") or "")}</blockquote>'
+                       f'{_tabla(filas, ["Dato", "Valor"])}{tabla_enlaces}</div>')
+    return ('<h3>Publicaciones sobre fugas de información incorporadas</h3>'
+            '<p class="meta">Publicaciones detectadas por la vigilancia de fuentes abiertas y llevadas a este monitor por el analista. '
+            'Los datos «posible víctima», países y tipos de dato se extraen del texto publicado mediante reglas y deben contrastarse; '
+            'reflejan lo que la fuente afirma, no hechos verificados por este perito. Los enlaces que la publicación menciona se registran como texto y no se visitaron.</p>'
+            + "".join(bloques))
 
 
 def grafo_custodia(a, monitor, timeline_registros, timeline_sha256):
@@ -553,6 +642,8 @@ def generar(monitor, timeline, *, informe_id, emitido_at, timeline_sha256, timel
         ("Cambios de contenido", a["cambios"].get("contenido", 0)), ("Cambios DNS", len(a["cambios_dns"])),
         ("Cambios de IP", a["cambios"].get("ip", 0)), ("Lagunas", len(a["lagunas"])), ("Evidencias", len(a["evidencias"])),
     ]
+    if a.get("fugas"):
+        cifras.insert(0, ("Publicaciones sobre fugas", len({r.get("alerta_id") or r["at"] for r in a["fugas"]})))
 
     # 4. Cronología
     hechos = a["hechos"]
@@ -710,8 +801,9 @@ def generar(monitor, timeline, *, informe_id, emitido_at, timeline_sha256, timel
 <li>Vigilancia DNS (interruptor por monitor): cuando está activa, cada consulta obtiene sin caché los registros A, AAAA, CNAME, NS, MX, TXT, CAA y SOA, y los compara con la observación anterior. El encendido y apagado queda en la línea de tiempo.</li>
 <li>Traza de red a petición del analista: <code>traceroute</code> (o <code>tracert</code>) hacia la IP del servidor, con PTR y sistema autónomo de cada salto (DNS de Team Cymru), más WHOIS del dominio.</li>
 <li>La herramienta no elude protecciones: si el sitio deniega el acceso, se conserva la respuesta de denegación como evidencia.</li>
+{'<li>Vigilancia de fuentes abiertas sobre fugas: se leen fuentes públicas (RSS, resúmenes publicados y canales públicos de Telegram) y se detectan las publicaciones relevantes con reglas de palabras clave y una lista de vigilancia. De cada publicación se preserva únicamente la página donde se publicó: HTML con SHA-256, archivo WARC 1.1 (petición y respuesta, legible con ReplayWeb.page o warcio) y snapshot sin JavaScript. Opcionalmente se consulta o solicita una copia en la Wayback Machine como sello de tiempo de un tercero independiente. Nunca se visitan ni se descargan los archivos, bases de datos o servicios que la publicación enlaza.</li>' if a.get("fugas") else ''}
 <li>La metodología sigue los lineamientos de <b>ISO/IEC 27037:2012</b> (identificación, recolección, adquisición y preservación de evidencia digital) y de <b>RFC 3227</b> (directrices para la recolección y el archivo de evidencia): preservación de cada respuesta, identificación por suma de verificación, cadena de custodia y documentación de cada paso. La herramienta no constituye una certificación formal de cumplimiento de dichas normas.</li>
-</ul></section>
+</ul>{seccion_fugas(a)}</section>
 
 <section><h2>3. Línea de tiempo</h2>{svg_linea_tiempo(a)}
 <div class="dos" style="margin-top:22px"><div><h3>Distribución de respuestas</h3>{barras_estado(a)}</div><div><h3>Lagunas de monitoreo</h3>{lagunas}</div></div></section>
@@ -734,6 +826,7 @@ def generar(monitor, timeline, *, informe_id, emitido_at, timeline_sha256, timel
 <li>Muchos routers y CDN no responden a traceroute: los saltos «sin respuesta» no indican caída. Traceroute y DNS no usan el proxy HTTP configurado en la app.</li>
 <li>Los datos WHOIS y ASN provienen de registros públicos de terceros y pueden estar ocultos por servicios de privacidad; no identifican por sí solos al operador del sitio.</li>
 <li>Los snapshots visuales se renderizan desde el HTML capturado, sin JavaScript ni recursos externos; pueden diferir de la vista en un navegador.</li>
+{'<li>Las publicaciones sobre fugas provienen de terceros que informan sobre ellas: documentan que la afirmación se publicó en la fecha indicada, no que la fuga haya ocurrido ni su alcance. Los datos extraídos automáticamente (víctima, países, volumen) son orientativos. En el WARC, el cuerpo se guarda descomprimido y las cabeceras de codificación originales figuran como X-Archive-Orig-*.</li>' if a.get("fugas") else ''}
 </ul></section>
 {_ia_html(ia)}
 <section><h2>{"12" if ia else "11"}. Integridad del informe</h2>

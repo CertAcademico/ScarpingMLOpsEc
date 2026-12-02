@@ -15,12 +15,13 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urljoin, urlparse, urlunparse
+from urllib.parse import parse_qs, unquote, urljoin, urlparse, urlunparse
 
 import requests
 from bs4 import BeautifulSoup
 
 import asistente_ia
+import fuentes_fugas
 import informe_pericial
 import red_forense
 
@@ -99,7 +100,13 @@ def domain_of(url):
     return (urlparse(url).hostname or "").lower().removeprefix("www.")
 
 
-def download(url, timeout):
+def download(url, timeout, allowed_types=None, meta=None):
+    """Descarga solo el documento de la URL (sin subrecursos).
+
+    allowed_types: si se indica, la respuesta se cierra sin leer el cuerpo cuando su Content-Type no contiene
+    ninguno de esos valores (así nunca se baja un archivo adjunto). meta: diccionario que se completa con la
+    petición y las cabeceras completas de la respuesta (sin cookies), para construir el WARC.
+    """
     current = public_http_url(url)
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.5"})
@@ -116,6 +123,11 @@ def download(url, timeout):
                 raise ValueError("El sitio devolvió una redirección sin destino.")
             current = urljoin(current, target)
             continue
+        if allowed_types:
+            received_type = response.headers.get("Content-Type", "").lower()
+            if not any(kind in received_type for kind in allowed_types):
+                response.close()
+                raise ValueError(f"No se descargó: el recurso es «{received_type or 'sin tipo'}», no una página. Solo se capturan páginas.")
         body = bytearray()
         for chunk in response.iter_content(65536):
             body.extend(chunk)
@@ -129,12 +141,22 @@ def download(url, timeout):
             for name in CAPTURED_HEADERS
             if name in response.headers
         }
+        if meta is not None:
+            raw_version = getattr(response.raw, "version", 11)
+            meta.update({
+                "request_url": response.url,
+                "request_headers": {k: v for k, v in response.request.headers.items() if k.lower() != "cookie"},
+                "http_version": {10: "HTTP/1.0", 20: "HTTP/2"}.get(raw_version, "HTTP/1.1"),
+                "reason": response.reason or "",
+                "headers": [(k, v) for k, v in response.headers.items() if k.lower() != "set-cookie"],
+            })
         response.close()
         return public_http_url(final_url), bytes(body), content_type, status, captured_headers
     raise ValueError("Demasiadas redirecciones.")
 
 
-EVIDENCE_EXTENSIONS = {"image/png": ".png", "image/jpeg": ".jpg", "application/pdf": ".pdf", "multipart/related": ".mhtml", "text/html": ".html"}
+EVIDENCE_EXTENSIONS = {"image/png": ".png", "image/jpeg": ".jpg", "application/pdf": ".pdf", "multipart/related": ".mhtml", "text/html": ".html",
+                       "application/warc": ".warc.gz", "application/rss+xml": ".xml", "application/atom+xml": ".xml", "text/xml": ".xml", "application/xml": ".xml"}
 
 
 def save_evidence(url, body, content_type, status, response_headers=None, origen=None):
@@ -944,6 +966,31 @@ def delete_monitor(monitor_id):
 
 MONITOR_PATH = re.compile(r"^/api/monitors/([a-f0-9]{12})(?:/(timeline|check|snapshot|manual|pause|resume|interval|settings|dns|trace|report|reports))?$")
 EVIDENCE_IMAGE_PATH = re.compile(r"^/evidence/(\d{8}T\d{6,12}Z_[a-f0-9]{12}\.(png|jpg))$")
+EVIDENCE_WARC_PATH = re.compile(r"^/evidence/(\d{8}T\d{6,12}Z_[a-f0-9]{12}\.warc\.gz)$")
+FUENTE_PATH = re.compile(r"^/api/fugas/fuentes/([a-f0-9]{12})(?:/(consultar|pausar|reanudar|ajustes))?$")
+ALERTA_PATH = re.compile(r"^/api/fugas/alertas/([a-f0-9]{12})/(estado|capturar|wayback|informe)$")
+
+
+def fuga_a_monitor(alerta_id):
+    """Lleva una alerta al monitoreo: crea (o reutiliza) el monitor de la página capturada y añade el registro «fuga»
+    a su línea de tiempo, para que figure en el informe pericial con su cadena de custodia."""
+    alerta = fuentes_fugas.obtener(alerta_id)
+    if not alerta:
+        return None
+    captura = alerta.get("captura") or {}
+    url = captura.get("final_url") or alerta.get("pagina") or alerta.get("enlace")
+    if not url:
+        raise ValueError("La alerta no tiene una URL que se pueda monitorizar.")
+    monitor = create_monitor({"url": url, "interval": 86400})
+    registro = fuentes_fugas.registro_para_monitor(alerta, monitor["url"])
+    append_record(monitor["id"], registro, lambda current: current.update({"fugas": current.get("fugas", 0) + 1}))
+    fuentes_fugas.marcar_monitor(alerta_id, monitor["id"])
+    return {"monitor": find_monitor(monitor["id"]), "registro": registro}
+
+
+fuentes_fugas.configurar(download=download, save_evidence=save_evidence, origen_consulta=origen_consulta,
+                         capturar_snapshot=capturar_snapshot, outbound_proxies=outbound_proxies, public_http_url=public_http_url,
+                         data_dir=ROOT / "data" / "fugas", user_agent=USER_AGENT)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1002,6 +1049,24 @@ class Handler(BaseHTTPRequestHandler):
             if not path.is_file():
                 return self.respond(404, {"error": "Imagen no encontrada"})
             return self.respond(200, path.read_bytes(), "image/png" if shot.group(2) == "png" else "image/jpeg")
+        if self.path == "/api/fugas":
+            return self.respond(200, fuentes_fugas.listar())
+        if self.path.startswith("/api/fugas/alertas"):
+            query = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+            return self.respond(200, {"alertas": fuentes_fugas.listar_alertas(query)})
+        warc = EVIDENCE_WARC_PATH.match(self.path)
+        if warc:
+            path = EVIDENCE_DIR / warc.group(1)
+            if not path.is_file():
+                return self.respond(404, {"error": "Archivo no encontrado"})
+            body = path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/warc")
+            self.send_header("Content-Disposition", f'attachment; filename="{warc.group(1)}"')
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            return self.wfile.write(body)
         if self.path == "/api/evidence":
             records = json.loads(INDEX_FILE.read_text("utf-8")) if INDEX_FILE.exists() else []
             return self.respond(200, records[-100:][::-1])
@@ -1016,6 +1081,9 @@ class Handler(BaseHTTPRequestHandler):
         return json.loads(self.rfile.read(length))
 
     def do_DELETE(self):
+        fuente = FUENTE_PATH.match(self.path)
+        if fuente and not fuente.group(2):
+            return self.respond(200, {"ok": True}) if fuentes_fugas.eliminar_fuente(fuente.group(1)) else self.respond(404, {"error": "Fuente no encontrada"})
         match = MONITOR_PATH.match(self.path)
         if not match or match.group(2):
             return self.respond(404, {"error": "No encontrado"})
@@ -1063,7 +1131,50 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, json.JSONDecodeError) as exc:
             return self.respond(400, {"error": str(exc)})
 
+    def fugas_post(self):
+        try:
+            if self.path == "/api/fugas/fuentes":
+                return self.respond(201, fuentes_fugas.crear_fuente(self.read_payload()))
+            if self.path == "/api/fugas/vigilancia":
+                return self.respond(200, fuentes_fugas.configurar_vigilancia(self.read_payload()))
+            fuente = FUENTE_PATH.match(self.path)
+            if fuente and fuente.group(2):
+                fuente_id, action = fuente.groups()
+                if action == "consultar":
+                    started = fuentes_fugas.consultar_en_segundo_plano(fuente_id)
+                    if started is None:
+                        return self.respond(404, {"error": "Fuente no encontrada"})
+                    return self.respond(202, {"ok": True, "en_curso": not started})
+                changes = {"activa": action == "reanudar"} if action in ("pausar", "reanudar") else {
+                    k: v for k, v in self.read_payload().items() if k in ("intervalo", "captura_auto")}
+                updated = fuentes_fugas.actualizar_fuente(fuente_id, changes)
+                return self.respond(200, updated) if updated else self.respond(404, {"error": "Fuente no encontrada"})
+            alerta = ALERTA_PATH.match(self.path)
+            if not alerta:
+                return self.respond(404, {"error": "No encontrado"})
+            alerta_id, action = alerta.groups()
+            if action == "estado":
+                result = fuentes_fugas.cambiar_estado(alerta_id, self.read_payload().get("estado"))
+            elif action == "capturar":
+                result = fuentes_fugas.recapturar(alerta_id)
+            elif action == "wayback":
+                payload = self.read_payload()
+                if payload.get("accion") not in ("consultar", "guardar") or payload.get("objetivo") not in ("enlace", "pagina"):
+                    raise ValueError("Acción de Wayback no válida.")
+                result = fuentes_fugas.wayback(alerta_id, payload["accion"], payload["objetivo"])
+            else:
+                result = fuga_a_monitor(alerta_id)
+            return self.respond(200, result) if result else self.respond(404, {"error": "Alerta no encontrada"})
+        except OverflowError:
+            return self.respond(413, {"error": "Solicitud demasiado grande"})
+        except (ValueError, json.JSONDecodeError) as exc:
+            return self.respond(400, {"error": str(exc)})
+        except requests.RequestException as exc:
+            return self.respond(502, {"error": f"No se pudo contactar el servicio externo: {str(exc)[:200]}"})
+
     def do_POST(self):
+        if self.path.startswith("/api/fugas/"):
+            return self.fugas_post()
         if self.path == "/api/settings":
             try:
                 payload = self.read_payload()
@@ -1121,4 +1232,5 @@ if __name__ == "__main__":
     host, port = "127.0.0.1", 8000
     print(f"Interfaz OSINT disponible en http://{host}:{port}")
     threading.Thread(target=monitor_loop, name="monitor", daemon=True).start()
+    threading.Thread(target=fuentes_fugas.ciclo, name="fugas", daemon=True).start()
     ThreadingHTTPServer((host, port), Handler).serve_forever()

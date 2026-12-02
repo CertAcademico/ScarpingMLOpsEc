@@ -124,6 +124,73 @@
     .ia-info{display:block;color:var(--muted);font-size:10px;margin:4px 0 0 22px}
     @media(max-width:860px){.net-grid{grid-template-columns:minmax(0,1fr)}}
   </style>
+  <style>
+    /* Vigilancia de fugas en fuentes abiertas */
+    .center.fugas-mode .monitor-legend{display:none}
+    .tab-count.fugas-count{background:#3a1c1f;color:#ffc9c9}
+    .fuga-row td{background:#1a1416}.fuga-tag{color:#ffb3b3;font-weight:700}
+    .fg-card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+    .fg-card h3{margin:0 0 8px;font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+    .fg-muted{color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+    /* Resumen */
+    .fg-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+    .fg-stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px;text-align:left;color:var(--text);min-width:0}
+    .fg-stat b{display:block;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}.fg-stat span{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+    .fg-stat.alta b{color:var(--red)}.fg-stat.media b{color:var(--amber)}.fg-stat.baja b{color:#c2ccd5}
+    button.fg-stat:hover{border-color:#3d4f62}.fg-stat.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+    /* Configuración plegable */
+    .fg-config{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+    .fg-config>summary{list-style:none;cursor:pointer;padding:10px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:12px}
+    .fg-config>summary::-webkit-details-marker{display:none}.fg-config>summary:after{content:'▾';color:var(--muted)}.fg-config[open]>summary:after{content:'▴'}
+    .fg-config>summary b{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+    .fg-config-body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:0 14px 14px}
+    .fg-srcs{display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--line);border-radius:7px;overflow:hidden}
+    .fg-src{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 10px;border-top:1px solid var(--line);font-size:11px;min-width:0}.fg-src:first-child{border-top:0}
+    .fg-dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}.fg-dot.err{background:var(--red)}.fg-dot.off{background:#5a6774}.fg-dot.run{background:var(--blue);animation:fgpulse 1s infinite alternate}
+    @keyframes fgpulse{to{opacity:.3}}
+    .fg-src-main{min-width:0}.fg-src-name{display:flex;gap:6px;align-items:baseline;min-width:0}.fg-src-name b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .fg-src-meta{color:var(--muted);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .fg-src-counts{display:flex;gap:4px;align-items:center}
+    .fg-n{font-size:10px;font-weight:700;padding:1px 6px;border-radius:9px;background:#1b2a33;color:#c2ccd5;font-variant-numeric:tabular-nums}.fg-n.alta{background:#3a1c1f;color:#ffc9c9}.fg-n.media{background:#3a2f17;color:#ffe2a8}
+    .fg-src-actions{display:flex;gap:5px;align-items:center}
+    .fg-src-more{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:6px}
+    .fg-src-more .url{font:10px ui-monospace,monospace;color:#9fb0bf;overflow-wrap:anywhere;flex-basis:100%}
+    .fg-src .err{color:#ffb3b3;font-size:10px;grid-column:2/-1;overflow-wrap:anywhere}
+    .fg-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,120px) auto;gap:6px}.fg-form .url-f{grid-column:1/-1;order:1}.fg-form-extra{order:2}.fg-form>*{min-width:0}.fg-form .primary{margin:0;width:auto;padding:8px 12px;white-space:nowrap}
+    .fg-form-extra{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .fg-form .field,.fg-watch .field,.fg-filters .field{padding:7px 9px;font-size:11px}
+    .fg-adv summary{font-size:10px;color:var(--muted);cursor:pointer}.fg-adv .grid2{margin-top:6px}
+    .fg-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.fg-two>*{min-width:0}
+    .fg-watch textarea{width:100%;min-height:72px;resize:vertical;font:11px/1.5 ui-monospace,monospace}
+    .fg-watch-row{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}.fg-watch-row .primary{margin:0;width:auto;padding:7px 12px}
+    .fg-sub{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 6px;font-weight:700}
+    /* Resultados */
+    .fg-filters{display:grid;grid-template-columns:repeat(3,minmax(0,150px)) minmax(0,1fr);gap:6px;margin:16px 0 4px}.fg-filters>*{min-width:0}
+    .fg-count{font-size:10px;color:var(--muted);margin:8px 0 0}
+    .fg-alert{border:1px solid var(--line);border-left:3px solid #5a6774;border-radius:8px;background:var(--panel);margin-top:8px;min-width:0}
+    .fg-alert.p-alta{border-left-color:var(--red)}.fg-alert.p-media{border-left-color:var(--amber)}.fg-alert.e-descartada{opacity:.55}
+    .fg-row{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:4px 12px;padding:10px 12px;cursor:pointer;align-items:start}
+    .fg-row:hover{background:#131b24}
+    .fg-prio{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 0;width:58px;text-align:center;border-radius:4px;background:#1b2a33;color:#c2ccd5}
+    .fg-prio.alta{background:#3a1c1f;color:#ffc9c9}.fg-prio.media{background:#3a2f17;color:#ffe2a8}
+    .fg-title{font-size:13px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+    .fg-victim{font-size:11px;color:#dfe7ee;margin-top:2px}.fg-victim b{color:var(--muted);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.06em;margin-right:4px}
+    .fg-snip{color:#aab7c3;font-size:11px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+    .fg-side{text-align:right;font-size:10px;color:var(--muted);white-space:nowrap;line-height:1.5}.fg-side b{color:#c2ccd5;font-weight:600}
+    .fg-badges{grid-column:2/-1;display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
+    .fg-badge{font-size:9px;padding:1px 6px;border-radius:9px;border:1px solid var(--line);color:var(--muted)}.fg-badge.ok{border-color:#2d5a4d;color:var(--accent)}.fg-badge.bad{border-color:#5a2d33;color:#ffb3b3}.fg-badge.vig{border-color:#774448;color:#ffc9c9;background:#3a1c1f}
+    .fg-chips{margin-top:2px}.fg-chip{display:inline-block;margin:4px 5px 0 0;padding:1px 7px;border-radius:10px;background:#1b2a33;color:#c2ccd5;font-size:10px}.fg-chip b{color:var(--muted);font-weight:600;margin-right:3px}.fg-chip.vig{background:#3a1c1f;color:#ffc9c9}
+    .fg-detail{padding:0 12px 12px 86px;border-top:1px solid var(--line)}
+    .fg-text{color:#c8d3dc;font-size:12px;margin:10px 0 0;overflow-wrap:anywhere;white-space:pre-wrap}
+    .fg-kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 10px;font-size:11px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}.fg-kv>span:nth-child(odd){color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding-top:2px}
+    .fg-kv>span{min-width:0;overflow-wrap:anywhere}.fg-kv code{font:10px ui-monospace,monospace;overflow-wrap:anywhere;color:#b9c7d3}.fg-kv a{color:var(--blue);overflow-wrap:anywhere}
+    .fg-links{list-style:none;padding:0;margin:0}.fg-links li{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.fg-links code{color:#d8c3c3}
+    .fg-novis{font-size:9px;color:var(--amber);border:1px solid #5b4a2a;border-radius:4px;padding:0 5px}
+    .fg-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}.fg-actions select.small-btn{padding:5px 6px}.fg-actions .sep{flex:1}
+    .fg-empty{border:1px dashed var(--line);border-radius:8px;padding:18px;color:var(--muted);font-size:11px;text-align:center;margin-top:12px}
+    @media(max-width:1000px){.fg-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.fg-two{grid-template-columns:minmax(0,1fr)}.fg-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fg-detail{padding-left:12px}.fg-kv{grid-template-columns:minmax(0,1fr)}.fg-kv>span:nth-child(odd){padding-top:6px}}
+    @media(max-width:560px){.fg-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.fg-row{grid-template-columns:minmax(0,1fr)}.fg-side{text-align:left}.fg-badges{grid-column:1}.fg-src{grid-template-columns:10px minmax(0,1fr)}.fg-src-counts,.fg-src-actions{grid-column:2}}
+  </style>
 </head>
 <body>
 <div class="app">
@@ -135,7 +202,7 @@
       <details class="section"><summary class="section-title"><span>Conexión</span><span>Proxy opcional ＋</span></summary><label class="label" for="proxy-url">Proxy HTTP/HTTPS</label><input class="field url-input" id="proxy-url" placeholder="http://proxy.ejemplo.com:8080" autocomplete="url"><p class="hint">Puedes incluir usuario y contraseña en la URL. Se aplica a las consultas web y de IP de salida; DNS y TLS se consultan desde la conexión del sistema. Queda en memoria hasta reiniciar la app. También se respetan HTTP_PROXY/HTTPS_PROXY. La VPN se configura en tu sistema operativo.</p><div id="proxy-status" class="subtle" aria-live="polite">Consultando configuración…</div><div class="grid2"><button class="small-btn" id="proxy-apply" type="button">Aplicar proxy</button><button class="small-btn" id="proxy-clear" type="button">Desactivar</button></div></details>
       <section class="section"><div class="section-title"><span>Evidencia</span></div><div id="capture-mini" class="hint">Sin capturas todavía.</div><details class="help-details"><summary>¿Qué se guarda?</summary><p>El cuerpo recibido, fecha, URL, estado HTTP y SHA-256. Las respuestas denegadas también se conservan.</p></details></section>
     </aside>
-    <section class="center"><div class="canvas-head"><div class="view-tabs" role="tablist"><button class="view-tab active" data-view="map" role="tab" aria-selected="true">Mapa de relaciones</button><button class="view-tab" data-view="monitor" role="tab" aria-selected="false">Monitoreo<span class="tab-count" id="monitor-count"></span></button></div><span class="map-tip">Clic para enfocar · arrastra un nodo para fijarlo · doble clic lo libera</span><div class="canvas-actions"><button class="small-btn" id="zoom-out" aria-label="Alejar">−</button><button class="small-btn" id="zoom-in" aria-label="Acercar">+</button><button class="small-btn" id="fit">Centrar</button><button class="small-btn" id="export">Exportar JSON</button></div></div><div class="graph-wrap"><svg class="graph" id="graph" viewBox="0 0 900 620" role="img" aria-label="Grafo interactivo de sitios enlazados"></svg><div class="map-tooltip" id="map-tooltip"></div><div class="crawl" id="crawl" hidden aria-live="polite"><div class="crawl-bar"><i id="crawl-bar"></i></div><div class="crawl-meta"><span class="crawl-now" id="crawl-now"></span><span id="crawl-count"></span></div></div><div class="empty" id="empty"><div class="empty-icon">◎</div><strong>El mapa está listo</strong><span>Introduce una URL para descubrir sus conexiones.</span></div></div><div class="monitor-view" id="monitor-view" hidden><form class="monitor-form" id="monitor-form"><input class="field url-input" id="monitor-url" placeholder="https://sitio-que-responde-403.com" aria-label="URL a monitorizar"><select class="field" id="monitor-interval" aria-label="Intervalo de consulta"><option value="300">cada 5 min</option><option value="900" selected>cada 15 min</option><option value="1800">cada 30 min</option><option value="3600">cada 1 hora</option><option value="21600">cada 6 horas</option><option value="86400">cada 24 horas</option></select><button class="primary" type="submit">Iniciar monitoreo</button></form><p class="hint">Una sola consulta por intervalo, sin seguir enlaces y respetando el tiempo de espera que pida el sitio. Cada respuesta nueva se guarda con su SHA-256; si el contenido no cambia, se reutiliza la captura anterior. El monitoreo se ejecuta mientras <code>app.py</code> esté en marcha.</p><div class="monitor-body"><div class="monitor-list" id="monitor-list"></div><div class="monitor-detail" id="monitor-detail"></div></div></div><div class="statusbar"><span id="status">Esperando una URL</span><span class="legend monitor-legend"><span><i class="g-ok"></i>Accesible</span><span><i class="warn"></i>Rechazada 401/403/429</span><span><i class="bad"></i>Error</span><span><i class="hatch"></i>Sin respuesta</span><span><i class="line"></i>Tiempo de respuesta</span><span><i class="dash"></i>Cambio</span><span><i class="dnsl"></i>Cambio DNS</span><span><i class="diamond"></i>Captura manual</span></span><span class="legend map-legend"><span><i></i>Capturada 2xx</span><span><i class="warn"></i>403 / redirección</span><span><i class="bad"></i>Error</span><span><i class="external"></i>Dominio sin capturar</span></span></div></section>
+    <section class="center"><div class="canvas-head"><div class="view-tabs" role="tablist"><button class="view-tab active" data-view="map" role="tab" aria-selected="true">Mapa de relaciones</button><button class="view-tab" data-view="monitor" role="tab" aria-selected="false">Monitoreo<span class="tab-count" id="monitor-count"></span></button><button class="view-tab" data-view="fugas" role="tab" aria-selected="false">Fugas<span class="tab-count fugas-count" id="fugas-count"></span></button></div><span class="map-tip">Clic para enfocar · arrastra un nodo para fijarlo · doble clic lo libera</span><div class="canvas-actions"><button class="small-btn" id="zoom-out" aria-label="Alejar">−</button><button class="small-btn" id="zoom-in" aria-label="Acercar">+</button><button class="small-btn" id="fit">Centrar</button><button class="small-btn" id="export">Exportar JSON</button></div></div><div class="graph-wrap"><svg class="graph" id="graph" viewBox="0 0 900 620" role="img" aria-label="Grafo interactivo de sitios enlazados"></svg><div class="map-tooltip" id="map-tooltip"></div><div class="crawl" id="crawl" hidden aria-live="polite"><div class="crawl-bar"><i id="crawl-bar"></i></div><div class="crawl-meta"><span class="crawl-now" id="crawl-now"></span><span id="crawl-count"></span></div></div><div class="empty" id="empty"><div class="empty-icon">◎</div><strong>El mapa está listo</strong><span>Introduce una URL para descubrir sus conexiones.</span></div></div><div class="monitor-view" id="monitor-view" hidden><form class="monitor-form" id="monitor-form"><input class="field url-input" id="monitor-url" placeholder="https://sitio-que-responde-403.com" aria-label="URL a monitorizar"><select class="field" id="monitor-interval" aria-label="Intervalo de consulta"><option value="300">cada 5 min</option><option value="900" selected>cada 15 min</option><option value="1800">cada 30 min</option><option value="3600">cada 1 hora</option><option value="21600">cada 6 horas</option><option value="86400">cada 24 horas</option></select><button class="primary" type="submit">Iniciar monitoreo</button></form><p class="hint">Una sola consulta por intervalo, sin seguir enlaces y respetando el tiempo de espera que pida el sitio. Cada respuesta nueva se guarda con su SHA-256; si el contenido no cambia, se reutiliza la captura anterior. El monitoreo se ejecuta mientras <code>app.py</code> esté en marcha.</p><div class="monitor-body"><div class="monitor-list" id="monitor-list"></div><div class="monitor-detail" id="monitor-detail"></div></div></div><div class="monitor-view fugas-view" id="fugas-view" hidden></div><div class="statusbar"><span id="status">Esperando una URL</span><span class="legend monitor-legend"><span><i class="g-ok"></i>Accesible</span><span><i class="warn"></i>Rechazada 401/403/429</span><span><i class="bad"></i>Error</span><span><i class="hatch"></i>Sin respuesta</span><span><i class="line"></i>Tiempo de respuesta</span><span><i class="dash"></i>Cambio</span><span><i class="dnsl"></i>Cambio DNS</span><span><i class="diamond"></i>Captura manual</span></span><span class="legend map-legend"><span><i></i>Capturada 2xx</span><span><i class="warn"></i>403 / redirección</span><span><i class="bad"></i>Error</span><span><i class="external"></i>Dominio sin capturar</span></span></div></section>
     <aside class="right"><div class="section-title"><span>Resumen del análisis</span><span id="badge">LOCAL</span></div><div class="metric-row"><div class="metric"><b id="m-pages">0</b><span>Páginas</span></div><div class="metric"><b id="m-links">0</b><span>Relaciones</span></div><div class="metric"><b id="m-emails">0</b><span>Emails</span></div></div><div id="errors-list"></div><div class="section-title"><span>Detalle de entidad</span></div><div class="detail-empty" id="detail-empty">Selecciona un nodo del mapa para ver su información y hash.</div><div id="detail"></div><div class="section-title" style="margin-top:24px"><span>Últimas capturas</span></div><div id="evidence-list"><div class="hint">Las capturas aparecerán aquí.</div></div></aside>
   </main>
 </div><div class="toast" id="toast"></div>
@@ -521,11 +588,11 @@ function renderMonitorDetail(){
     <div class="section-title" style="margin-top:6px"><span>Línea de tiempo</span><span>${t.length?`${fmtDate.format(new Date(t[0].at))} – ${fmtDate.format(new Date(t.at(-1).at))}`:''}</span></div>
     <div class="mon-chart" id="mon-chart"></div>
     <div class="section-title" style="margin-top:18px"><span>Snapshots visuales</span><span>${m.snapshot_interval===0?'Desactivados':`${SNAPSHOT_LABELS[m.snapshot_interval??10800]} · HTML capturado sin JavaScript`}</span></div>
-    <div class="shots">${shots.length?shots.slice(0,8).map(r=>`<a class="shot" href="/evidence/${esc(r.snapshot.file)}" target="_blank" rel="noopener"><img src="/evidence/${esc(r.snapshot.file)}" alt="Snapshot del ${fmtDate.format(new Date(r.at))}" loading="lazy"><span>${fmtDate.format(new Date(r.observado_at||r.at))}<br>${r.tipo==='manual'?'<b class="manual-tag">Manual</b>':r.status??'—'} · ${esc(r.origen?.ip||'origen desconocido')}</span></a>`).join(''):`<div class="hint">${t.some(r=>r.snapshot?.error)?esc(t.findLast(r=>r.snapshot?.error).snapshot.error):'El primer snapshot se genera en la próxima consulta.'}</div>`}</div>
+    <div class="shots">${shots.length?shots.slice(0,8).map(r=>`<a class="shot" href="/evidence/${esc(r.snapshot.file)}" target="_blank" rel="noopener"><img src="/evidence/${esc(r.snapshot.file)}" alt="Snapshot del ${fmtDate.format(new Date(r.at))}" loading="lazy"><span>${fmtDate.format(new Date(r.observado_at||r.at))}<br>${r.tipo==='manual'?'<b class="manual-tag">Manual</b>':r.tipo==='fuga'?`<b class="fuga-tag">Fuga</b> · ${r.status??'—'}`:r.status??'—'} · ${esc(r.origen?.ip||'origen desconocido')}</span></a>`).join(''):`<div class="hint">${t.some(r=>r.snapshot?.error)?esc(t.findLast(r=>r.snapshot?.error).snapshot.error):'El primer snapshot se genera en la próxima consulta.'}</div>`}</div>
     <div class="section-title" style="margin-top:18px"><span>Resolución DNS y red</span><span>${m.dns_watch?`Vigilancia DNS activa desde ${relTime(m.dns_watch_since)}`:'Vigilancia DNS apagada'}${m.last_trace_at?` · última traza ${relTime(m.last_trace_at)}`:''}</span></div>
     ${networkPanel(all,t)}
     <div class="section-title" style="margin-top:18px"><span>Consultas registradas</span><span>Más recientes primero</span></div>
-    <div class="mon-table-wrap"><table class="mon-table"><thead><tr><th>Fecha</th><th>Estado</th><th>Tiempo</th><th>SHA-256</th><th>Origen</th><th>Cambios</th><th>Evidencia</th></tr></thead><tbody>${[...all].reverse().slice(0,monitorRows).map(r=>{if(r.tipo==='manual')return manualRow(r);if(r.tipo==='evento'||r.tipo==='traza')return eventRow(r);const c=monClass(r.status);return `<tr><td>${fmtDate.format(new Date(r.at))}</td><td><span class="mon-glyph g-${c}" aria-hidden="true"></span>${r.status??'—'} · ${esc(r.diagnostico?.causa||MON_LABEL[c])}</td><td>${r.ms!=null?r.ms+' ms':'—'}</td><td class="mono">${r.sha256?esc(r.sha256.slice(0,12))+'…':'—'}</td><td title="${esc(origenText(r.origen))}">${r.origen?.ip?`${esc(r.origen.ip)}<br><span class="muted">${esc([r.origen.ciudad,r.origen.pais].filter(Boolean).join(', '))}</span>`:'—'}</td><td>${(r.cambios||[]).map(x=>`<span class="chg">${esc(x)}</span>`).join(' ')||'—'}</td><td>${r.evidence_file?`<button class="copy-path" data-copy-path="${esc(r.evidence_file)}">${r.evidencia_reutilizada?'Misma huella':'Copiar ruta'}</button>`:'—'}${r.snapshot?.file?` <a class="copy-path" href="/evidence/${esc(r.snapshot.file)}" target="_blank" rel="noopener">Snapshot</a>`:''}</td></tr>`}).join('')}</tbody></table>${all.length>monitorRows?`<button class="small-btn" data-act="more" style="margin-top:10px">Mostrar ${Math.min(200,all.length-monitorRows)} más</button>`:''}</div>`;
+    <div class="mon-table-wrap"><table class="mon-table"><thead><tr><th>Fecha</th><th>Estado</th><th>Tiempo</th><th>SHA-256</th><th>Origen</th><th>Cambios</th><th>Evidencia</th></tr></thead><tbody>${[...all].reverse().slice(0,monitorRows).map(r=>{if(r.tipo==='manual')return manualRow(r);if(r.tipo==='fuga')return fugaRow(r);if(r.tipo==='evento'||r.tipo==='traza')return eventRow(r);const c=monClass(r.status);return `<tr><td>${fmtDate.format(new Date(r.at))}</td><td><span class="mon-glyph g-${c}" aria-hidden="true"></span>${r.status??'—'} · ${esc(r.diagnostico?.causa||MON_LABEL[c])}</td><td>${r.ms!=null?r.ms+' ms':'—'}</td><td class="mono">${r.sha256?esc(r.sha256.slice(0,12))+'…':'—'}</td><td title="${esc(origenText(r.origen))}">${r.origen?.ip?`${esc(r.origen.ip)}<br><span class="muted">${esc([r.origen.ciudad,r.origen.pais].filter(Boolean).join(', '))}</span>`:'—'}</td><td>${(r.cambios||[]).map(x=>`<span class="chg">${esc(x)}</span>`).join(' ')||'—'}</td><td>${r.evidence_file?`<button class="copy-path" data-copy-path="${esc(r.evidence_file)}">${r.evidencia_reutilizada?'Misma huella':'Copiar ruta'}</button>`:'—'}${r.snapshot?.file?` <a class="copy-path" href="/evidence/${esc(r.snapshot.file)}" target="_blank" rel="noopener">Snapshot</a>`:''}</td></tr>`}).join('')}</tbody></table>${all.length>monitorRows?`<button class="small-btn" data-act="more" style="margin-top:10px">Mostrar ${Math.min(200,all.length-monitorRows)} más</button>`:''}</div>`;
   bindCopyButtons(box);
   box.querySelectorAll('[data-act]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'click',()=>monitorAction(el.dataset.act,m,el)));
   renderTimelineChart($('#mon-chart'),t,m,manual,all.filter(r=>r.tipo==='traza'));
@@ -535,6 +602,10 @@ const EVENT_LABELS={dns_on:'Vigilancia DNS activada',dns_off:'Vigilancia DNS des
 function eventRow(r){
   if(r.tipo==='traza'){const tr=r.traza||{},hops=tr.saltos||[];return `<tr class="trace-row"><td>${fmtDate.format(new Date(r.at))}</td><td>Traza de red · ${hops.length} saltos${tr.alcanzado?' · destino alcanzado':' · destino no confirmado'}${r.ruta_cambio?'<br><span class="chg">ruta distinta</span>':''}</td><td>—</td><td>—</td><td title="${esc(origenText(r.origen))}">${esc(r.origen?.ip||'—')}</td><td>${r.whois?.registrador?`<span class="muted">${esc(r.whois.registrador)}</span>`:'—'}</td><td>—</td></tr>`}
   return `<tr class="event-row"><td>${fmtDate.format(new Date(r.at))}</td><td><b>${esc(EVENT_LABELS[r.evento]||r.evento)}</b>${r.detalle?`<br><span class="muted">${esc(r.detalle)}</span>`:''}</td><td>—</td><td class="mono">${r.sha256?esc(r.sha256.slice(0,12))+'…':'—'}</td><td>—</td><td>—</td><td>${r.informe?`<a class="copy-path" href="/${esc(r.informe)}" target="_blank" rel="noopener">Abrir</a>`:'—'}</td></tr>`;
+}
+function fugaRow(r){
+  const d=r.deteccion||{};
+  return `<tr class="fuga-row"><td>${fmtDate.format(new Date(r.at))}</td><td><b class="fuga-tag">Fuga · ${esc(d.prioridad||'—')}</b> · ${esc(r.fuente||'')}<br><span class="muted">${esc((r.titulo||r.texto||'').slice(0,140))}</span></td><td>—</td><td class="mono">${r.sha256?esc(r.sha256.slice(0,12))+'…':'—'}</td><td title="${esc(origenText(r.origen))}">${esc(r.origen?.ip||'—')}</td><td>${r.wayback?.length?'<span class="chg">Wayback</span>':'—'}</td><td>${r.evidence_file?`<button class="copy-path" data-copy-path="${esc(r.evidence_file)}">Copiar ruta</button>`:''}${r.warc?.file?` <a class="copy-path" href="/evidence/${esc(r.warc.file)}">WARC</a>`:''}</td></tr>`;
 }
 function dnsChangeText(list){return(list||[]).map(c=>`${c.tipo}: ${[c.anadidos?.length?'+ '+c.anadidos.join(', '):'',c.retirados?.length?'− '+c.retirados.join(', '):''].filter(Boolean).join(' / ')||'modificado'}`).join(' · ')}
 function networkPanel(all,t){
@@ -639,15 +710,181 @@ async function startMonitor(url,interval){
   try{const m=await api('/api/monitors',{method:'POST',body:JSON.stringify({url,interval})});setView('monitor');await selectMonitor(m.id);toast('Monitoreo activo: la primera consulta se registra en unos segundos');setTimeout(()=>refreshMonitors(true),4000)}catch(e){toast(e.message)}
 }
 function setView(view){
-  const monitor=view==='monitor';$('.center').classList.toggle('monitor-mode',monitor);$('#monitor-view').hidden=!monitor;
+  const monitor=view==='monitor',fugas=view==='fugas';$('.center').classList.toggle('monitor-mode',monitor||fugas);$('.center').classList.toggle('fugas-mode',fugas);$('#monitor-view').hidden=!monitor;$('#fugas-view').hidden=!fugas;
   document.querySelectorAll('.view-tab').forEach(b=>{const on=b.dataset.view===view;b.classList.toggle('active',on);b.setAttribute('aria-selected',on)});
   clearInterval(monitorPoll);if(monitor){refreshMonitors(true);monitorPoll=setInterval(()=>refreshMonitors(),15000)}
+  if(typeof fugasView==='function')fugasView(fugas);
 }
 document.querySelectorAll('.view-tab').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 $('#monitor-form').addEventListener('submit',e=>{e.preventDefault();startMonitor($('#monitor-url').value,+$('#monitor-interval').value)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-monitor-url]');if(b)startMonitor(b.dataset.monitorUrl,900)});
 window.addEventListener('resize',()=>{if(!$('#monitor-view').hidden&&monitorTimeline.length)renderTimelineChart($('#mon-chart'),monitorTimeline.filter(r=>!r.tipo),monitors.find(x=>x.id===monitorSel),monitorTimeline.filter(r=>r.tipo==='manual'),monitorTimeline.filter(r=>r.tipo==='traza'))});
 refreshMonitors();
+</script>
+<script>
+/* ── Vigilancia de fugas en fuentes abiertas ── */
+let fg={data:null,alertas:[],filtros:{estado:'nueva',prioridad:'',fuente:'',q:''},poll:0,open:false,expand:new Set(),busy:new Set(),srcOpen:new Set(),cfgOpen:undefined};
+const FG_INTERVALS={900:'15 min',1800:'30 min',3600:'1 hora',10800:'3 horas',21600:'6 horas',86400:'24 horas'};
+const safeHref=u=>/^https?:\/\//i.test(u||'')?u:'';
+const fgDate=iso=>iso?fmtDate.format(new Date(iso)):'—';
+async function fgLoad(withAlerts=true){
+  try{
+    fg.data=await api('/api/fugas');$('#fugas-count').textContent=fg.data.nuevas||'';
+    if(withAlerts){const q=new URLSearchParams(Object.entries(fg.filtros).filter(([,v])=>v));fg.alertas=(await api('/api/fugas/alertas?'+q)).alertas}
+    if(fg.open)fgRender();
+  }catch(e){console.warn(e)}
+}
+function fugasView(open){
+  fg.open=open;clearTimeout(fg.poll);
+  if(open){if(!fg.data)$('#fugas-view').innerHTML='<div class="fg-empty">Cargando…</div>';fgLoad().then(fgSchedule)}
+}
+function fgSchedule(){clearTimeout(fg.poll);if(!fg.open)return;const busy=fg.data?.fuentes.some(f=>f.consultando);fg.poll=setTimeout(()=>fgLoad(!fgEditing()).then(fgSchedule),busy?4000:30000)}
+function fgEditing(){const a=document.activeElement;return a&&$('#fugas-view').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
+function fgSource(f){
+  const r=f.ultimo_resultado,tipo=f.tipo==='telegram'?'Telegram':f.resumen?'RSS + resumen':'RSS',n=fg.data.resumen?.fuente?.[f.id]||{},abierto=fg.srcOpen.has(f.id);
+  const dot=f.consultando?'run':!f.activa?'off':f.ultimo_error?'err':'';
+  const estado=f.consultando?'<span class="mon-live">Consultando…</span>':!f.activa?'<span class="mon-paused">En pausa</span>':f.ultima_consulta_at?`última ${relTime(f.ultima_consulta_at)} · próxima ${relTime(f.proxima_at)}`:'pendiente de la primera consulta';
+  const cuenta=['alta','media','baja'].filter(p=>n[p]).map(p=>`<span class="fg-n ${p}" title="${n[p]} nuevas de prioridad ${p}">${n[p]}</span>`).join('');
+  return `<div class="fg-src"><i class="fg-dot ${dot}" title="${f.ultimo_error?'Error en la última consulta':f.activa?'Activa':'En pausa'}"></i>
+    <div class="fg-src-main"><div class="fg-src-name"><b>${esc(f.nombre)}</b><span class="fg-muted">${tipo} · cada ${FG_INTERVALS[f.intervalo]||f.intervalo+' s'}</span></div>
+      <div class="fg-src-meta">${estado}${r?` · ${r.entradas} leídas, ${r.alertas} alertas`:''}</div></div>
+    <div class="fg-src-actions"><span class="fg-src-counts">${cuenta}</span><button class="small-btn accent" data-fs="consultar" data-id="${f.id}"${f.consultando?' disabled':''}>Consultar</button><button class="small-btn" data-fs="mas" data-id="${f.id}" aria-expanded="${abierto}" title="Ajustes de la fuente">${abierto?'▴':'⋯'}</button></div>
+    ${f.ultimo_error?`<div class="err">⚠ ${esc(f.ultimo_error)}</div>`:''}
+    ${abierto?`<div class="fg-src-more"><span class="url">${esc(f.url)}</span>
+      <select class="small-btn" data-fs="intervalo" data-id="${f.id}" aria-label="Intervalo">${Object.entries(FG_INTERVALS).map(([s,l])=>`<option value="${s}"${+s===f.intervalo?' selected':''}>cada ${l}</option>`).join('')}</select>
+      <button class="small-btn" data-fs="${f.activa?'pausar':'reanudar'}" data-id="${f.id}">${f.activa?'Pausar':'Reanudar'}</button>
+      <button class="small-btn" data-fs="captura" data-id="${f.id}" title="Preservar automáticamente la página de cada alerta (HTML, WARC y PNG)">Captura automática: ${f.captura_auto?'sí':'no'}</button>
+      <button class="small-btn danger" data-fs="eliminar" data-id="${f.id}">Eliminar</button></div>`:''}</div>`;
+}
+function fgChips(d){
+  const c=[];const add=(k,v,cls='')=>{if(v&&v.length)c.push(`<span class="fg-chip ${cls}"><b>${k}</b>${esc([].concat(v).join(', '))}</span>`)};
+  add('Vigilancia',d.vigilancia,'vig');add('Volumen',d.volumen);add('Precio',d.precio);add('Países',d.paises);add('Datos',d.datos);add('Grupo',d.grupos);add('Actor',d.actores);add('Dominios',d.dominios);
+  return c.length?`<div class="fg-chips">${c.join('')}</div>`:'';
+}
+function fgAlert(a){
+  const d=a.deteccion||{},c=a.captura,busy=fg.busy.has(a.id),abierto=fg.expand.has(a.id);
+  const titulo=a.titulo||(a.etiqueta?`${a.etiqueta} · ${a.resumen_titulo||''}`:a.resumen_titulo)||'Publicación';
+  const enlace=safeHref(a.enlace),capturada=c&&!c.error,w=a.wayback,enWayback=w&&(w.guardado||w.existente);
+  const badges=[
+    (d.vigilancia||[]).length?`<span class="fg-badge vig">Vigilancia: ${esc(d.vigilancia.join(', '))}</span>`:'',
+    capturada?'<span class="fg-badge ok">✓ Página preservada</span>':c?.error?'<span class="fg-badge bad">✗ Captura fallida</span>':'<span class="fg-badge">Sin captura</span>',
+    enWayback?'<span class="fg-badge ok">✓ Wayback</span>':'',
+    a.monitor_id?'<span class="fg-badge ok">✓ En informe</span>':'',
+    (a.enlaces_mencionados||[]).length?`<span class="fg-badge">${a.enlaces_mencionados.length} enlace(s) no visitado(s)</span>`:'',
+    a.estado!=='nueva'?`<span class="fg-badge">${esc(a.estado)}</span>`:''].join('');
+  const fila=`<div class="fg-row" data-fa="expand" role="button" tabindex="0" aria-expanded="${abierto}">
+    <span class="fg-prio ${esc(d.prioridad)}">${esc(d.prioridad)}</span>
+    <div style="min-width:0"><div class="fg-title">${esc(titulo)}</div>
+      ${d.victima?`<div class="fg-victim"><b>Víctima</b>${esc(d.victima)}${(d.paises||[]).length?` · ${esc(d.paises.join(', '))}`:''}${(d.volumen||[]).length?` · ${esc(d.volumen[0])}`:''}</div>`:''}
+      ${!abierto&&a.texto&&a.texto!==a.titulo?`<div class="fg-snip">${esc(a.texto)}</div>`:''}</div>
+    <div class="fg-side"><b>${esc(a.fuente)}</b><br>${a.fecha_publicacion?fgDate(a.fecha_publicacion):'—'}<br>detectada ${relTime(a.detectado_at)}</div>
+    <div class="fg-badges">${badges}</div></div>`;
+  if(!abierto)return `<article class="fg-alert p-${esc(d.prioridad)} e-${esc(a.estado)}" data-alert="${a.id}">${fila}</article>`;
+  let preserv='<span class="fg-muted">Sin captura todavía.</span>';
+  if(c&&c.error)preserv=`<span style="color:#ffb3b3">No se pudo capturar: ${esc(c.error)}</span>`;
+  else if(c)preserv=`HTTP ${esc(c.status)} · ${fgDate(c.at)} · SHA-256 <code>${esc((c.sha256||'').slice(0,16))}…</code><br><code>${esc(c.final_url||c.url)}</code>${c.nota?`<br><span class="fg-muted">${esc(c.nota)}</span>`:''}`;
+  const wb=w?(w.guardado?`Guardada ${fgDate(w.guardado.fecha)} · <a href="${esc(safeHref(w.guardado.url))}" target="_blank" rel="noopener noreferrer">${esc(w.guardado.url)}</a>`:w.existente?`Copia existente del ${fgDate(w.existente.fecha)} · <a href="${esc(safeHref(w.existente.url))}" target="_blank" rel="noopener noreferrer">${esc(w.existente.url)}</a>`:`Sin copia en archive.org (consultado ${relTime(w.consultado_at)})`):'<span class="fg-muted">No consultada.</span>';
+  const links=a.enlaces_mencionados||[];
+  return `<article class="fg-alert p-${esc(d.prioridad)} e-${esc(a.estado)}" data-alert="${a.id}">${fila}
+    <div class="fg-detail">
+    ${a.texto&&a.texto!==a.titulo?`<p class="fg-text">${esc(a.texto)}</p>`:''}
+    ${fgChips(d)}
+    <div class="fg-kv"><span>Detección</span><span>puntuación ${esc(d.puntuacion)} · ${esc((d.palabras||[]).join(', ')||'—')}</span>
+      <span>Publicación</span><span>${enlace?`<a href="${esc(enlace)}" target="_blank" rel="noopener noreferrer">${esc(enlace)}</a>`:'—'}</span>
+      <span>Preservación</span><span>${preserv}${capturada?`<div class="fg-actions" style="margin-top:6px">${c.snapshot?.file?`<a class="copy-path" href="/evidence/${esc(c.snapshot.file)}" target="_blank" rel="noopener">Ver snapshot</a>`:''}${c.warc?.file?`<a class="copy-path" href="/evidence/${esc(c.warc.file)}">Descargar WARC</a>`:''}<button class="copy-path" data-copy-path="${esc(c.evidence_file)}">Copiar ruta HTML</button></div>`:''}</span>
+      <span>Wayback Machine</span><span>${wb}</span>
+      ${links.length?`<span>Enlaces mencionados</span><span><ul class="fg-links">${links.map(l=>`<li><code>${esc(l.url)}</code><span class="fg-muted">${esc(l.clase)}</span><span class="fg-novis" title="Nunca se visita ni se descarga">no visitado</span></li>`).join('')}</ul></span>`:''}
+      ${a.monitor_id?`<span>Monitoreo</span><span>En el monitor <code>${esc(a.monitor_id)}</code> · <button class="copy-path" data-fa="abrir-monitor">Abrir y emitir informe</button></span>`:''}
+    </div>
+    <div class="fg-actions">
+      <button class="small-btn accent" data-fa="informe"${busy?' disabled':''}>${a.monitor_id?'Actualizar en informe':'Llevar a monitoreo e informe'}</button>
+      ${a.pagina?`<button class="small-btn" data-fa="capturar"${busy?' disabled':''}>${capturada?'Recapturar página':'Capturar página'}</button>`:''}
+      <select class="small-btn" data-fa-objetivo aria-label="URL para la Wayback Machine">${a.pagina?'<option value="pagina">Página capturada</option>':''}${a.enlace&&a.enlace!==a.pagina?'<option value="enlace">Enlace del post</option>':''}</select>
+      <button class="small-btn" data-fa="wb-consultar"${busy?' disabled':''}>Consultar Wayback</button>
+      <button class="small-btn" data-fa="wb-guardar"${busy?' disabled':''}>Guardar en Wayback</button>
+      <span class="sep"></span>
+      ${a.estado==='nueva'?'<button class="small-btn" data-fa="revisada">Marcar revisada</button>':''}${a.estado!=='descartada'?'<button class="small-btn danger" data-fa="descartada">Descartar</button>':'<button class="small-btn" data-fa="nueva">Reabrir</button>'}
+      ${busy?'<span class="fg-muted"><span class="loader" style="border-color:#2a3542;border-top-color:var(--accent)"></span>Procesando…</span>':''}
+    </div></div></article>`;
+}
+function fgRender(){
+  const d=fg.data;if(!d)return;const box=$('#fugas-view'),scroll=box.scrollTop;
+  const pendientes=Object.entries(d.presets||{}).filter(([,p])=>!d.fuentes.some(f=>f.url===p.url)),sinPreset=pendientes.length>0;
+  const R=d.resumen||{prioridad:{},estado:{}},errores=d.fuentes.filter(f=>f.ultimo_error).length,consultando=d.fuentes.filter(f=>f.consultando).length;
+  if(fg.cfgOpen===undefined)fg.cfgOpen=!d.fuentes.length;
+  const stat=(cls,n,label,filtro)=>`<button class="fg-stat ${cls}${filtro&&fg.filtros.estado==='nueva'&&fg.filtros.prioridad===filtro?' on':''}" type="button"${filtro?` data-fstat="${filtro}" title="Ver las nuevas de prioridad ${filtro}"`:' data-fstat=""'}><b>${n||0}</b><span>${label}</span></button>`;
+  box.innerHTML=`<div class="fg-summary">
+      ${stat('alta',R.prioridad.alta,'Alta · nuevas','alta')}${stat('media',R.prioridad.media,'Media · nuevas','media')}${stat('baja',R.prioridad.baja,'Baja · nuevas','baja')}
+      ${stat('',R.ultimas_24h,'Últimas 24 h',null)}${stat('',R.estado.revisada,'Revisadas',null)}</div>
+    <details class="fg-config" id="fg-config"${fg.cfgOpen?' open':''}><summary><span><b>Fuentes y vigilancia</b> &nbsp;<span class="fg-muted">${d.fuentes.length} fuente(s)${consultando?` · ${consultando} consultando`:''}${errores?` · <span style="color:#ffb3b3">${errores} con error</span>`:''}${(d.vigilancia||[]).length?` · ${d.vigilancia.length} término(s) vigilado(s)`:' · sin lista de vigilancia'}</span></span></summary>
+    <div class="fg-config-body">
+      <div>${d.fuentes.length?`<div class="fg-srcs">${d.fuentes.map(fgSource).join('')}</div>`:'<p class="fg-muted">Todavía no hay fuentes.</p>'}</div>
+      <div class="fg-two">
+      <section><p class="fg-sub">Agregar fuente</p><form class="fg-form" id="fg-form"><select class="field" id="fg-tipo" aria-label="Tipo de fuente">${sinPreset?`<optgroup label="Preconfiguradas">${pendientes.map(([k,p])=>`<option value="preset:${k}">${esc(p.nombre)}</option>`).join('')}</optgroup><optgroup label="Personalizada">`:''}<option value="rss">RSS / Atom</option><option value="telegram">Canal de Telegram</option>${sinPreset?'</optgroup>':''}</select>
+        <input class="field url-f" id="fg-url" placeholder="${sinPreset?esc(pendientes[0][1].descripcion):'https://sitio.com/feed o @canal'}"${sinPreset?' disabled':''} aria-label="URL del feed o canal">
+        <select class="field" id="fg-int" aria-label="Intervalo">${Object.entries(FG_INTERVALS).map(([s,l])=>`<option value="${s}"${+s===(sinPreset?pendientes[0][1].intervalo:3600)?' selected':''}>cada ${l}</option>`).join('')}</select>
+        <button class="primary" type="submit">Agregar</button>
+        <div class="fg-form-extra">${pendientes.length>1?`<button class="small-btn accent" type="button" id="fg-all">Agregar las ${pendientes.length} preconfiguradas</button>`:''}
+        <details class="fg-adv"><summary>RSS con resumen diario</summary><div class="grid2"><input class="field" id="fg-res-tit" placeholder="Título contiene… (ej. daily dose)"><input class="field" id="fg-res-sel" placeholder="Selector CSS (ej. .op-email-card)"></div></details></div>
+      </form>
+      <p class="hint">Solo se lee el feed de la fuente y la página de cada publicación detectada. Los archivos, bases de datos y enlaces que mencione la publicación <b>nunca se visitan ni se descargan</b>.</p></section>
+      <section class="fg-watch"><p class="fg-sub">Lista de vigilancia</p><textarea class="field" id="fg-watch" placeholder="Un término por línea: cliente.com.ec, .ec, Ecuador, Banco X…">${esc((d.vigilancia||[]).join('\n'))}</textarea>
+        <div class="fg-watch-row"><label class="fg-muted" for="fg-umbral">Guardar alertas desde</label><select class="field" id="fg-umbral" style="width:auto">${['baja','media','alta'].map(p=>`<option value="${p}"${p===d.umbral?' selected':''}>prioridad ${p}</option>`).join('')}</select><button class="primary" id="fg-watch-save" type="button">Guardar</button></div>
+        <p class="hint">Una coincidencia marca la alerta como <b>alta</b>. Se aplica a las publicaciones nuevas. Wayback: ${d.wayback_autenticado?'API autenticada.':'modo anónimo (con <code>WAYBACK_ACCESS_KEY</code> y <code>WAYBACK_SECRET_KEY</code> es más fiable).'}</p></section>
+      </div></div></details>
+  <div class="fg-filters"><select class="field" data-ff="estado" aria-label="Estado">${[['nueva','Nuevas'],['revisada','Revisadas'],['descartada','Descartadas'],['todas','Todas']].map(([v,l])=>`<option value="${v}"${fg.filtros.estado===v?' selected':''}>${l}</option>`).join('')}</select>
+    <select class="field" data-ff="prioridad" aria-label="Prioridad"><option value="">Toda prioridad</option>${['alta','media','baja'].map(p=>`<option value="${p}"${fg.filtros.prioridad===p?' selected':''}>Prioridad ${p}</option>`).join('')}</select>
+    <select class="field" data-ff="fuente" aria-label="Fuente"><option value="">Todas las fuentes</option>${d.fuentes.map(f=>`<option value="${f.id}"${fg.filtros.fuente===f.id?' selected':''}>${esc(f.nombre)}</option>`).join('')}</select>
+    <input class="field" data-ff="q" placeholder="Buscar en texto o víctima" value="${esc(fg.filtros.q)}" aria-label="Buscar"></div>
+  ${fg.alertas.length?`<p class="fg-count">${fg.alertas.length} alerta(s), de mayor a menor prioridad. Haz clic en una para ver la evidencia y las acciones.</p>`:''}
+  <div id="fg-alerts">${fg.alertas.length?fg.alertas.map(fgAlert).join(''):`<div class="fg-empty">${d.fuentes.length?'No hay alertas con estos filtros.':'Agrega una fuente para empezar: la primera consulta se hace en unos segundos.'}</div>`}</div>`;
+  box.scrollTop=scroll;
+  fgBind(box);
+}
+async function fgAct(fn,okMsg){try{const r=await fn();if(okMsg)toast(typeof okMsg==='function'?okMsg(r):okMsg);return r}catch(e){toast(e.message)}finally{await fgLoad();fgSchedule()}}
+function fgBind(box){
+  bindCopyButtons(box);
+  const tipo=$('#fg-tipo'),url=$('#fg-url');
+  const presetDe=v=>v.startsWith('preset:')?v.slice(7):null;
+  tipo.addEventListener('change',()=>{const k=presetDe(tipo.value);url.disabled=!!k;url.value='';url.placeholder=k?(fg.data.presets[k]?.descripcion||'Preconfigurada'):tipo.value==='telegram'?'@canal o https://t.me/canal':'https://sitio.com/feed';
+    if(k)$('#fg-int').value=String(fg.data.presets[k]?.intervalo||3600)});
+  $('#fg-all')?.addEventListener('click',()=>fgAct(async()=>{const ks=Object.entries(fg.data.presets).filter(([,p])=>!fg.data.fuentes.some(f=>f.url===p.url)).map(([k])=>k);
+    for(const k of ks)await api('/api/fugas/fuentes',{method:'POST',body:JSON.stringify({preset:k})});return ks.length},n=>`${n} fuentes agregadas: las consultas empiezan ahora`));
+  $('#fg-form').addEventListener('submit',e=>{e.preventDefault();const t=tipo.value,k=presetDe(t),body=k?{preset:k,intervalo:+$('#fg-int').value}:{tipo:t,url:url.value,intervalo:+$('#fg-int').value,resumen_titulo:$('#fg-res-tit').value,resumen_selector:$('#fg-res-sel').value};
+    fgAct(()=>api('/api/fugas/fuentes',{method:'POST',body:JSON.stringify(body)}),'Fuente agregada: la primera consulta empieza ahora')});
+  $('#fg-watch-save').addEventListener('click',()=>fgAct(()=>api('/api/fugas/vigilancia',{method:'POST',body:JSON.stringify({vigilancia:$('#fg-watch').value,umbral:$('#fg-umbral').value})}),'Lista de vigilancia guardada'));
+  box.querySelectorAll('[data-fs]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'click',()=>{
+    const id=el.dataset.id,f=fg.data.fuentes.find(x=>x.id===id),a=el.dataset.fs,post=(p,b={})=>api(`/api/fugas/fuentes/${id}${p}`,{method:'POST',body:JSON.stringify(b)});
+    if(a==='mas'){fg.srcOpen.has(id)?fg.srcOpen.delete(id):fg.srcOpen.add(id);return fgRender()}
+    if(a==='consultar')return fgAct(()=>post('/consultar'),'Consulta iniciada');
+    if(a==='pausar'||a==='reanudar')return fgAct(()=>post('/'+a));
+    if(a==='intervalo')return fgAct(()=>post('/ajustes',{intervalo:+el.value}));
+    if(a==='captura')return fgAct(()=>post('/ajustes',{captura_auto:!f.captura_auto}));
+    if(a==='eliminar'&&confirm(`¿Eliminar la fuente «${f.nombre}»? Las alertas y evidencias ya guardadas se conservan.`))return fgAct(()=>api(`/api/fugas/fuentes/${id}`,{method:'DELETE'}),'Fuente eliminada');
+  }));
+  let qTimer;box.querySelectorAll('[data-ff]').forEach(el=>el.addEventListener(el.tagName==='INPUT'?'input':'change',()=>{fg.filtros[el.dataset.ff]=el.value;clearTimeout(qTimer);qTimer=setTimeout(()=>fgLoad(),el.tagName==='INPUT'?350:0)}));
+  $('#fg-config').addEventListener('toggle',e=>{fg.cfgOpen=e.target.open});
+  box.querySelectorAll('[data-fstat]').forEach(el=>el.addEventListener('click',()=>{const p=el.dataset.fstat;if(!p)return;const on=fg.filtros.estado==='nueva'&&fg.filtros.prioridad===p;fg.filtros.estado='nueva';fg.filtros.prioridad=on?'':p;fgLoad()}));
+  box.querySelectorAll('.fg-alert').forEach(card=>{const id=card.dataset.alert,a=fg.alertas.find(x=>x.id===id);card.querySelectorAll('[data-fa]').forEach(el=>{
+    el.addEventListener('click',e=>{if(el.dataset.fa==='expand'&&e.target.closest('a,button,select'))return;e.stopPropagation();fgAlertAction(a,el.dataset.fa,card)});
+    if(el.dataset.fa==='expand')el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fgAlertAction(a,'expand',card)}})})});
+}
+async function fgAlertAction(a,act,card){
+  const post=(p,b={})=>api(`/api/fugas/alertas/${a.id}/${p}`,{method:'POST',body:JSON.stringify(b)});
+  if(act==='expand'){fg.expand.has(a.id)?fg.expand.delete(a.id):fg.expand.add(a.id);return fgRender()}
+  if(['revisada','descartada','nueva'].includes(act))return fgAct(()=>post('estado',{estado:act}));
+  if(act==='abrir-monitor'){setView('monitor');return selectMonitor(a.monitor_id)}
+  const objetivo=card.querySelector('[data-fa-objetivo]')?.value||'pagina';
+  if(act==='wb-guardar'){const u=objetivo==='pagina'?a.pagina:a.enlace;if(!confirm(`Se pedirá a la Wayback Machine (archive.org) que archive públicamente:\n\n${u}\n\nSolo se envía esta URL; nunca los enlaces que menciona la publicación. ¿Continuar?`))return}
+  fg.busy.add(a.id);fgRender();
+  try{
+    if(act==='capturar')await fgAct(()=>post('capturar'),r=>r.captura?.error?`No se pudo capturar: ${r.captura.error}`:'Página preservada: HTML, WARC y PNG');
+    if(act==='wb-consultar')await fgAct(()=>post('wayback',{accion:'consultar',objetivo}),r=>r.wayback?.existente?'Hay una copia en la Wayback Machine':'No hay copias en la Wayback Machine');
+    if(act==='wb-guardar')await fgAct(()=>post('wayback',{accion:'guardar',objetivo}),'Copia guardada en la Wayback Machine');
+    if(act==='informe')await fgAct(()=>post('informe'),r=>`Registrada en el monitor ${r.monitor?.id}: emite el informe desde Monitoreo`);
+  }finally{fg.busy.delete(a.id);fgRender()}
+}
+fgLoad(false);setInterval(()=>{if(!fg.open)fgLoad(false)},60000);
 </script>
 </body>
 </html>
