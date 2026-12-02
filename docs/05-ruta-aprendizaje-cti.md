@@ -68,11 +68,12 @@ venv/bin/python app.py      # abre http://127.0.0.1:8000
 
 **Objetivo:** vigilar fuentes abiertas de CTI, priorizar alertas y llevarlas a un informe con cadena de custodia.
 
-1. En la pestaña **Fugas**, agrega las fuentes preconfiguradas.
+1. En la pestaña **Fugas**, agrega las fuentes preconfiguradas. Para ampliar la cobertura, elige otras en el [catálogo de fuentes](catalogo_osint_ransomware_filtraciones.md) (columna «RSS disponible»).
 2. Carga una lista de vigilancia de tu sector o país (por ejemplo `.ec`, `Ecuador` y los dominios de la organización que proteges).
 3. Revisa las alertas por prioridad, abre la evidencia (HTML, WARC y snapshot) y consulta la Wayback Machine.
 4. Lleva una alerta a monitoreo y emite el informe pericial.
 
+- Aplica a la alerta los criterios de la sección 12 del catálogo: estado de verificación (`alegación`, `corroborado`, `confirmado`…) y nivel de confianza.
 - **Entrega:** el informe pericial con la alerta incorporada, el WARC abierto en [ReplayWeb.page](https://replayweb.page) y una reflexión: ¿qué datos confirman la fuga y cuáles son solo afirmaciones del actor?
 
 ---

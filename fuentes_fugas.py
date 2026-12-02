@@ -88,6 +88,7 @@ def guardar_alertas(alertas):
 
 
 MAX_ALERTAS = 3000
+MAX_FUENTES = 30
 MAX_VISTOS = 3000
 MAX_ITEMS_POR_CONSULTA = 80
 MAX_CAPTURAS_POR_CONSULTA = 15
@@ -114,6 +115,18 @@ PRESETS = {
         "tipo": "rss", "nombre": "Ransomware.live", "url": "https://www.ransomware.live/rss.xml", "intervalo": 3600,
         "descripcion": "Víctimas nuevas publicadas en los sitios de filtración de grupos de ransomware.",
     },
+    "ransomfeed": {
+        "tipo": "rss", "nombre": "RansomFeed", "url": "https://ransomfeed.it/rss.php", "intervalo": 3600,
+        "descripcion": "Reivindicaciones de grupos de ransomware, con grupo y víctima.",
+    },
+    "ransomnews": {
+        "tipo": "rss", "nombre": "RansomNews", "url": "https://ransomnews.com/feed/", "intervalo": 10800,
+        "descripcion": "Noticias sobre reivindicaciones de ransomware y su verificación.",
+    },
+    "ctinet": {
+        "tipo": "rss", "nombre": "Cyber Threat Intelligence", "url": "https://cyberthreatintelligence.net/feed", "intervalo": 10800,
+        "descripcion": "Análisis de CTI sobre extorsión, brechas y actores.",
+    },
     "hibp": {
         "tipo": "rss", "nombre": "Have I Been Pwned", "url": "https://feeds.feedburner.com/HaveIBeenPwnedLatestBreaches", "intervalo": 21600,
         "descripcion": "Brechas verificadas e incorporadas a HIBP, con número de cuentas afectadas.",
@@ -133,6 +146,18 @@ PRESETS = {
     "hackmanac": {
         "tipo": "rss", "nombre": "Hackmanac", "url": "https://hackmanac.com/feed", "intervalo": 21600,
         "descripcion": "Resúmenes semanales de ciberataques y ransomware.",
+    },
+    "infosecmag": {
+        "tipo": "rss", "nombre": "Infosecurity Magazine", "url": "https://www.infosecurity-magazine.com/rss/news/", "intervalo": 3600,
+        "descripcion": "Noticias de ciberseguridad con cobertura amplia de brechas.",
+    },
+    "krebs": {
+        "tipo": "rss", "nombre": "Krebs on Security", "url": "https://krebsonsecurity.com/feed/", "intervalo": 21600,
+        "descripcion": "Investigaciones de Brian Krebs sobre cibercrimen y brechas.",
+    },
+    "theregister": {
+        "tipo": "rss", "nombre": "The Register · Security", "url": "https://www.theregister.com/security/headlines.atom", "intervalo": 10800,
+        "descripcion": "Sección de seguridad de The Register.",
     },
     "therecord": {
         "tipo": "rss", "nombre": "The Record", "url": "https://therecord.media/feed", "intervalo": 3600,
@@ -197,10 +222,12 @@ VOLUMEN_RE = re.compile(
     r"|\d[\d.,]*\s?(?:gb|tb|mb)(?![\w])", re.I)
 PRECIO_RE = re.compile(r"(?:\$|usd\s?|€)\s?\d[\d,.]*\s?k?|\d[\d,.]*\s?(?:usd|dollars|d[oó]lares|btc|xmr)", re.I)
 GRUPO_RE = re.compile(r"(?<![\w])([A-Z][\w.-]{1,30}|[A-Z0-9]{2,20})\s+(?:ransomware|group|gang)(?![\w])")
+GRUPO_LLAMADO_RE = re.compile(r"(?:ransomware\s+)?group\s+(?:called|named|known as)\s+([\w.-]{2,30})", re.I)
 ACTOR_RE = re.compile(r"(?:threat actor|actor|user|handle)\s+(?:using the handle\s+|known as\s+|named\s+)?[\"“']?([\w.-]{3,30})", re.I)
 
 VICTIMA_RES = [
     re.compile(r"new victim\s*:\s*([^\n]{2,60}?)\s*$", re.I | re.M),
+    re.compile(r"claims?\s+(?:an?\s+)?attack\s+(?:for|on|against)\s+([^\n]{2,60}?)\s*\.?(?:\s+We\b|\s*$)", re.I | re.M),
     re.compile(r"^([A-Z][^\n:]{2,80}?)\s+(?:suffers|suffered|hit by|targeted by|allegedly (?:breached|hacked)|faces?\s+(?:\w+\s+)?data breach|data breach exposes)\b", re.I),
     re.compile(r"^([A-Z][^\n:]{2,80}?)\s+(?:(?:super )?admin |shell |rdp |vpn |database |data |network )?access(?:es)? (?:sale|for sale|offered|leak)", re.I),
     re.compile(r"(?:data|database|records|access|information|files|documents)\s+(?:of|from|belonging to|for)\s+(?:the\s+)?"
@@ -351,7 +378,9 @@ def detectar(texto, titulo="", categorias=(), vigilancia=(), enlaces=()):
         if victima:
             break
 
-    grupos = list(dict.fromkeys(m.group(1) for m in GRUPO_RE.finditer(completo) if m.group(1).lower() not in ("the", "a", "new", "this")))[:3]
+    grupos = [m.group(1) for m in GRUPO_LLAMADO_RE.finditer(completo)]
+    grupos += [m.group(1) for m in GRUPO_RE.finditer(completo) if m.group(1).lower() not in ("the", "a", "new", "this", "ransomware", "threat", "hacker", "hacking")]
+    grupos = list(dict.fromkeys(grupos))[:3]
     actores = list(dict.fromkeys(m.group(1) for m in ACTOR_RE.finditer(completo)))[:3]
 
     busqueda = " ".join([minusculas, *dominios, *(e.lower() for e in enlaces)])
@@ -702,8 +731,8 @@ def crear_fuente(payload):
         existente = next((f for f in config["fuentes"] if f["url"] == datos["url"]), None)
         if existente:
             return _publica(existente)
-        if len(config["fuentes"]) >= 20:
-            raise ValueError("Máximo 20 fuentes.")
+        if len(config["fuentes"]) >= MAX_FUENTES:
+            raise ValueError(f"Máximo {MAX_FUENTES} fuentes.")
         fuente = {"id": uuid.uuid4().hex[:12], "tipo": datos["tipo"], "nombre": datos["nombre"][:80], "url": datos["url"],
                   "canal": datos.get("canal"), "resumen": datos.get("resumen"), "intervalo": intervalo, "activa": True,
                   "captura_auto": bool(payload.get("captura_auto", True)), "creada_at": _now().isoformat(),

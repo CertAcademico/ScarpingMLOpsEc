@@ -92,18 +92,24 @@ La pestaña **Fugas** lee fuentes públicas que informan sobre fugas de informac
 
 ### Fuentes
 
-- **Preconfiguradas** (se eligen en el selector o con «Agregar las N preconfiguradas»):
+- **Preconfiguradas** (se eligen en el selector o con «Agregar las N preconfiguradas»). Hay más fuentes en el [catálogo](catalogo_osint_ransomware_filtraciones.md):
 
   | Fuente | Feed | Contenido |
   |---|---|---|
   | Dark Web Informer | `darkwebinformer.com/rss/` + resumen diario | Posts de `@DarkWebInformer` en X (ver abajo) |
   | Daily Dark Web | `dailydarkweb.net/feed/` | Sitio de `@DailyDarkWeb`: brechas, ventas de accesos y bases de datos |
   | Ransomware.live | `ransomware.live/rss.xml` | Víctimas nuevas en sitios de filtración de ransomware |
+  | RansomFeed | `ransomfeed.it/rss.php` | Reivindicaciones de ransomware con grupo y víctima |
+  | RansomNews | `ransomnews.com/feed/` | Noticias sobre reivindicaciones de ransomware |
+  | Cyber Threat Intelligence | `cyberthreatintelligence.net/feed` | Análisis de CTI sobre extorsión y brechas |
   | Have I Been Pwned | `feeds.feedburner.com/HaveIBeenPwnedLatestBreaches` | Brechas verificadas, con número de cuentas |
   | DataBreaches.net | `databreaches.net/feed/` | Periodismo sobre brechas |
   | Security Affairs | `securityaffairs.com/category/data-breach/feed` | Categoría «Data Breach» |
   | Hackread | `hackread.com/feed/` | Filtraciones y ventas en foros |
   | Hackmanac | `hackmanac.com/feed` | Resumen semanal de ciberataques |
+  | Infosecurity Magazine | `infosecurity-magazine.com/rss/news/` | Noticias con amplia cobertura de brechas |
+  | Krebs on Security | `krebsonsecurity.com/feed/` | Investigaciones sobre cibercrimen |
+  | The Register · Security | `theregister.com/security/headlines.atom` | Sección de seguridad |
   | The Record | `therecord.media/feed` | Noticias de ciberseguridad |
   | WeLiveSecurity (ES) | `welivesecurity.com/es/rss/feed/` | ESET en español, foco en Latinoamérica |
   | Telegram @VECERTRadar | `t.me/s/VECERTRadar` | Canal público de VECERT Analyzer (CTI Latinoamérica) |
@@ -115,7 +121,7 @@ La pestaña **Fugas** lee fuentes públicas que informan sobre fugas de informac
 - **RSS / Atom** de cualquier sitio. Opcionalmente, un «resumen diario»: entradas cuyo título contiene un texto (por ejemplo `daily dose`) se abren y se extrae cada publicación con un selector CSS (por ejemplo `.op-email-card`).
 - **Canal público de Telegram**: se lee la vista pública `t.me/s/<canal>`. Al agregarlo se comprueba que exista esa vista; los canales privados y las cuentas de usuario se rechazan.
 
-Cada fuente se consulta en su intervalo (de 15 minutos a 24 horas) mientras `app.py` esté en marcha, o con «Consultar ahora».
+Se admiten hasta 30 fuentes. Cada fuente se consulta en su intervalo (de 15 minutos a 24 horas) mientras `app.py` esté en marcha, o con «Consultar ahora».
 
 ### Detección
 

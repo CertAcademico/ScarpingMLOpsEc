@@ -26,7 +26,9 @@ Está pensado para estudiantes, analistas SOC, equipos de respuesta a incidentes
 
 ### Fuentes de fugas preconfiguradas
 
-Dark Web Informer · Daily Dark Web · Ransomware.live · Have I Been Pwned · DataBreaches.net · Security Affairs · Hackread · Hackmanac · The Record · WeLiveSecurity (ES) · Telegram @VECERTRadar · Telegram @DarkfeedNews.
+Dark Web Informer · Daily Dark Web · Ransomware.live · RansomFeed · RansomNews · Cyber Threat Intelligence · Have I Been Pwned · DataBreaches.net · Security Affairs · Hackread · Hackmanac · Infosecurity Magazine · Krebs on Security · The Register · The Record · WeLiveSecurity (ES) · Telegram @VECERTRadar · Telegram @DarkfeedNews.
+
+El [catálogo de fuentes de ransomware y filtraciones](docs/catalogo_osint_ransomware_filtraciones.md) reúne 117 recursos más (rastreadores, CERT, medios, datasets, feeds de IOC) e indica cuáles están integrados.
 
 Además puedes agregar cualquier feed RSS/Atom o canal público de Telegram.
 
@@ -62,6 +64,7 @@ Abre **http://127.0.0.1:8000**. La plataforma solo escucha en tu equipo, y todo 
 | 1–3 | Scraping y OSINT por línea de comandos | [docs/02-herramientas-cli.md](docs/02-herramientas-cli.md) · [docs/03-cheat-sheet-beautifulsoup.md](docs/03-cheat-sheet-beautifulsoup.md) |
 | 4–6 | Plataforma F0R3nsic Web: mapa, monitoreo, fugas e informe | [docs/04-plataforma-f0r3nsic-web.md](docs/04-plataforma-f0r3nsic-web.md) |
 | ★ | Ruta CTI con ejercicios y entregables | [docs/05-ruta-aprendizaje-cti.md](docs/05-ruta-aprendizaje-cti.md) |
+| 📚 | Catálogo de 117 fuentes de ransomware y filtraciones, con criterios de validación | [docs/catalogo_osint_ransomware_filtraciones.md](docs/catalogo_osint_ransomware_filtraciones.md) |
 
 ---
 
